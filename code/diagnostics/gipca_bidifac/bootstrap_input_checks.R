@@ -1,5 +1,8 @@
-# Check the 1000 bootstrap inputs per dataset: distinct patients, entirely missing rows and
-# columns, and per-modality support and zero-variance features. See README.md
+# Check the 1,000 bootstrap inputs of each dataset: number of distinct patients, rows and columns
+# that are entirely missing, how many observed patients each modality has, and zero-variance
+# features.
+#
+# Needs:  BENCH_ARCHIVE_DIR, the private original analysis folder. See README.md in this folder.
 
 diag_out <- Sys.getenv("DIAGNOSTIC_OUTPUT_DIR", "private_outputs/diagnostics/gipca_bidifac")
 for (part in c("private", "public")) {

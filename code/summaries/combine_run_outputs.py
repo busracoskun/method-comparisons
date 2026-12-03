@@ -1,9 +1,13 @@
-"""Combine the per-chunk or per-task outputs of new runs into one table per analysis.
+"""Combine the output files of a new run into one table per analysis.
 
-Failed records are kept, the literal "NA" strategy name is preserved, and each row records its
-source file. Missing replicates are reported, never filled. Example:
+A new experiment run writes one file per bootstrap chunk or per semi-synthetic task. This script
+gathers them into <run folder>/combined/: all rows, the failed rows, and fit counts. Failed
+records are kept, the strategy name "NA" is kept as text (not read as a missing value), and
+each row records the file it came from. Missing replicates are reported, never filled in.
 
     python code/summaries/combine_run_outputs.py private_outputs/adni observed
+
+Not needed for the saved results in results/, which are already combined.
 """
 
 from pathlib import Path

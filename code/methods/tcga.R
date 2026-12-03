@@ -1,14 +1,36 @@
-# TCGA integration-method wrappers, evaluation metrics, and the bootstrap driver
-# Sourced into the dataset environment by load_dataset() (code/load_dataset.R). The wrappers
-# follow code/methods/adni.R but support more than two modalities and add input checks
+# TCGA: the 18 R method wrappers, the evaluation metrics, and the bootstrap driver.
+#
+# Sourced into the dataset environment by load_dataset() (code/load_dataset.R), never run on its
+# own. The wrappers follow adni.R but accept more than two modalities and check their inputs more
+# strictly. The two files are kept separate (rather than merged) so that each reproduces exactly
+# the code used for its dataset in the manuscript.
+#
+# Contents (in file order):
+#   1. Result columns and imputation summaries          summarise_mi_results()
+#   2. Bootstrap driver                                 bootstrap_pipe_parallel()
+#   3. Model wrappers, one per method                   run_model()
+#   4. Evaluation metrics                               score_clusters(), score_regression()
+#   5. Feature screening                                sel_SIS()
+#   6. Model runner (fits a list of methods safely)     run_complete()
+#
+# Call order: bootstrap_pipe_parallel() draws a replicate and calls run_complete(), which calls
+# run_model() for each method; run_model() fits the method and scores it with score_clusters()
+# and score_regression(). run_NA() and run_multiple_complete() in shared.R also call run_complete().
+#
+# Metric columns written for every fit (the _diag versions compare k-means clusters with
+# diagnosis, the _miss versions with modality-availability categories):
+#   rand, ari  Rand and adjusted Rand index           chi, db  Calinski-Harabasz, Davies-Bouldin
+#   pve        variance of X explained by Z W^T        R2       in-sample R^2 of the clinical score
 
-# RESULT SCHEMA AND MULTIPLE-IMPUTATION SUMMARIES
+# 1. Result columns and multiple-imputation summaries ---------------------------------------------
 
+# Metric columns that every result row carries (see the list at the top of this file)
 metric_columns <- c(
   "rand_diag", "ari_diag", "chi_diag", "db_diag", "pve_diag",
   "rand_miss", "ari_miss", "chi_miss", "db_miss", "pve_miss", "R2"
 )
 
+# Mean of the non-missing values, or NA when there are none
 mean_or_na <- function(x) {
   if (!length(x) || all(is.na(x))) {
     return(NA_real_)
@@ -62,10 +84,15 @@ summarise_mi_results <- function(raw) {
     )
 }
 
-# BOOTSTRAP DRIVER
+# 2. Bootstrap driver -----------------------------------------------------------------------------
 
-# Replicate b resamples patients with set.seed(seed + b), so replicates are reproducible
-# individually and independent of mc.cores. Resampled rows get unique "<id>_b<b>_<i>" names
+# Fit the requested methods on bootstrap replicates boot_start to boot_start + B - 1 and return
+# one row per method and replicate.
+#
+# Replicate b draws its patients with set.seed(seed + b), so each replicate can be reproduced on
+# its own and the result does not depend on the number of cores. A patient drawn more than once
+# gets a unique row name "<id>_b<b>_<i>". The manuscript uses the styles NA, CC_SF, and MI_SF;
+# CC, SI, SI_SF, and MI are kept as options but were not part of the reported analysis.
 bootstrap_pipe_parallel <- function(
   X_stand, layer_vec, diag_labels, miss_labels, mmse_vec = NULL,
   style = c("CC", "CC_SF", "SI", "SI_SF", "MI", "MI_SF", "NA"),
@@ -102,7 +129,8 @@ bootstrap_pipe_parallel <- function(
     is_cc <- ids_b %in% common_ids
     fs_diag_b <- setNames(diag_labels[ids_b], rownames(X_b))
 
-    # Feature screening (*_SF) is repeated inside every replicate
+    # Build this replicate's input for the chosen strategy and fit the methods. Feature screening
+    # (the *_SF strategies) is repeated inside every replicate.
     res <- switch(style,
       CC = {
         # Complete cases with fully observed features
@@ -251,7 +279,7 @@ bootstrap_pipe_parallel <- function(
   final_results
 }
 
-# MODEL WRAPPERS
+# 3. Model wrappers, one per method ---------------------------------------------------------------
 
 # Fit one method and score its latent space. Every wrapper returns Z (samples x factors),
 # W (features x factors, or NULL), and the fitted object; scaling inside the packages is
@@ -1024,8 +1052,8 @@ run_model <- function(
     )
   }
 
-  # k-means seeds are tied to the bootstrap index: 100 + boot for diagnosis, 200 + boot for
-  # missingness categories
+  # Score the latent space. The k-means seed depends on the replicate number (100 + boot for
+  # diagnosis, 200 + boot for availability categories), so clustering is reproducible per replicate.
   cl_diag <- score_clusters(
     Z, y_diag, X_original = X, W_loadings = W, seed = 100 + as.integer(boot)
   )
@@ -1051,7 +1079,7 @@ run_model <- function(
   return(result)
 }
 
-# EVALUATION METRICS
+# 4. Evaluation metrics ---------------------------------------------------------------------------
 
 # k-means (k = number of label levels, 25 starts) on the latent scores, compared with the
 # labels by Rand and adjusted Rand indices, plus internal cluster criteria. PVE is the
@@ -1136,10 +1164,11 @@ score_regression <- function(latent_matrix, mmse_vec) {
   summary(fit)$r.squared
 }
 
-# FEATURE SCREENING
+# 5. Feature screening ----------------------------------------------------------------------------
 
-# Sure independence screening (binomial, BIC tuning) for the two TCGA disease groups. The
-# second factor level is coded 1 in every full-cohort and bootstrap run
+# Sure independence screening (SIS): keep the features that best separate the two disease groups
+# (GBM and LGG; binomial model, tuned by BIC). The second factor level is coded as 1 in every
+# full-cohort and bootstrap run. Returns the selected feature names.
 sel_SIS <- function(X_complete, label_vec) {
   keep <- !is.na(label_vec) & complete.cases(X_complete)
   labels <- droplevels(factor(label_vec[keep]))
@@ -1162,10 +1191,10 @@ sel_SIS <- function(X_complete, label_vec) {
   selected
 }
 
-# MODEL RUNNER
+# 6. Model runner ---------------------------------------------------------------------------------
 
-# Fit each requested method in turn. A failure is recorded as a row with status "failed"
-# and NA metrics rather than stopping the remaining methods
+# Fit each requested method in turn and return one row per method. If a method fails, its row
+# records status "failed", the error message, and NA metrics, and the remaining methods still run.
 run_complete <- function(
   X, layer_vec, diag_labels, miss_labels, mmse_vec, models, n_factors = 3, save_models = FALSE,
   model_dir = CLEAN_MODEL_DIR, style = "NA", boot = NA_integer_, imp = NULL

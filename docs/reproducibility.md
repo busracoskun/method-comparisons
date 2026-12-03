@@ -1,68 +1,54 @@
 # Reproducibility
 
-## Inputs and environment
+This page explains what can be reproduced from the repository alone, what needs private data, and the known reasons a rerun may differ slightly from the saved results.
 
-The prepared ADNI and TCGA matrices are not distributed. Their expected paths and required fields are listed in the [README](../README.md). The original cohort preparation is in `code/preprocessing/`; the experiment settings are in `config/default.json` and the analysis drivers.
+## Levels of reproduction
 
-To configure input paths without editing source files, copy `config/host.example.json` to `config/host.local.json`, then set `adni_input_dir` and `tcga_input_dir`. The local configuration file is ignored by Git. Inputs must come from authorized data sources.
+| Level | What it needs | How |
+|---|---|---|
+| Check the summary tables | This repository only | `python code/summaries/summarize_results.py --verify` recomputes every summary in `results/` from the run-level records and stops if any value differs. |
+| Redraw the figures | This repository only (except the UMAP figures) | `python code/figures/render_figures.py`; output goes to `build/figures/`. |
+| Redraw the UMAP figures | The private coordinate archive | See [UMAP inputs](#umap-inputs). |
+| Rerun the experiments | Authorized ADNI and TCGA data, R, and the method packages | `run_benchmark.py`; see the [main README](../README.md#rerun-the-experiments). |
 
-Python dependencies for plots are in `requirements.txt`; experiment dependencies are in `environment.yml`, `requirements_experiments.txt`, and `config/install.R`. Recorded package versions are in `environment/`. Some historical methods require externally sourced R implementations. Their URLs and expected hashes are in `config/external_sources.json`.
+## Inputs and software
 
-## Analyses
+The prepared ADNI and TCGA input files are not distributed. Their expected names and contents are listed in the [main README](../README.md#rerun-the-experiments). To use inputs stored elsewhere, set `adni_input_dir` and `tcga_input_dir` in `config/host.local.json` (copied from `config/host.example.json`), so that no tracked file has to be edited.
 
-The main entry point is `run_benchmark.py`. Use `--check` to validate paths without fitting. Observed runs use CC_SF, MI_SF, and NA strategies; semi-synthetic runs use 600 task IDs across three missingness mechanisms, two rates, and 100 repetitions.
+Software for the figures is in `requirements.txt`. Software for the experiments is in `environment.yml`, `requirements_experiments.txt`, and `config/install.R`. GIPCA and BIDIFAC are not installable packages: `python code/download_external_sources.py --download` fetches their source files from a fixed GitHub commit and checks them against the SHA-256 checksums in `config/external_sources.json`.
 
-```bash
-python run_benchmark.py adni-observed --mode bootstrap --count 1 --check
-python run_benchmark.py tcga-observed --mode bootstrap --count 1 --check
-python run_benchmark.py adni-semisynthetic --mode ground_truth
-python run_benchmark.py adni-semisynthetic --task 1
-```
+## Why a rerun may differ from the saved results
 
-Bootstrap and semi-synthetic results from the paper are already saved under `results/`. Outputs from new runs belong under `private_outputs/`.
+- **Package versions.** The files in `environment/` record the versions installed when the repository code was checked, not a complete record of the versions used for the original runs. `config/install.R` installs some method packages from their current GitHub version, which may since have changed.
+- **Random initialization.** All seeds are set in the code (for example, bootstrap replicate *b* uses seed 100 + *b*), but some methods also use internal random states or multithreaded numerical libraries that a seed does not fully control.
+- **Method order.** Methods share random-number streams within a run, so running a different subset or order of methods can change the results. The default method lists in `config/default.json` keep the original order.
 
-Original historical results include a few unavailable records and fitting failures. Reported success counts refer to recorded pipeline returns; they do not certify optimization convergence. Numerical diagnostics are in `results/diagnostics/`.
+## Recorded results
 
-## Figures
+The saved results contain a small number of absent records and many recorded fitting failures, both kept as they are:
 
-Run `python code/figures/render_figures.py` to regenerate figures based on the repository's saved results. Pass `--figure 6` or `--figure s4` for an individual plot. The figure-generation scripts write matching 400 dpi PNG and PDF files to `build/figures/` by default.
+- **Absent records** are 48 ADNI bootstrap records that were planned but never saved; they are listed in `results/observed_data/missing_bootstrap_records.csv` and are not counted as failures.
+- **Failures** are fits that stopped with an error. They are kept as rows with status `failed`. The investigations of the largest groups (GIPCA, BIDIFAC, and GPCCA) are in `results/diagnostics/`.
+- A fit counted as **successful** returned a result without an error. The methods do not all report whether their optimization converged, so success does not certify convergence.
 
-### UMAP inputs
+## UMAP inputs
 
-Figures 5, 8, S5, S8, and S9 use patient-level UMAP coordinates. These are not included. To regenerate them, use the original **authorized private** coordinate archive:
+Figures 5, 8, S5, S8, and S9 plot individual patients. Their UMAP coordinates are patient-level data and are not included. With the authorized private coordinate archive, they can be redrawn:
 
 ```bash
 python code/figures/render_figures.py --figure 5 --coordinate-archive /path/to/authorized_archive
 ```
 
-The script `code/figures/embeddings.py` documents the expected files, including:
+`code/figures/embeddings.py` lists the files the archive must contain:
 
-- `results/historical_manuscript_figures/tables/observed_UMAP_manifest.csv` and matching `UMAP_<DATASET>_<METHOD>_<STRATEGY>.csv` files;
-- `results/historical_manuscript_figures/cache/` for the selected tICA reference and refit UMAPs;
-- `supplementary/tables/S1_ADNI_semisynthetic_UMAP.csv` (Figure S8), `S2_TCGA_semisynthetic_UMAP.csv` (Figure S9), and `S3_observed_UMAP.csv` (Figure S5) use their original archive filenames.
+- `results/historical_manuscript_figures/tables/observed_UMAP_manifest.csv` and the matching `UMAP_<DATASET>_<METHOD>_<STRATEGY>.csv` files (Figure 5);
+- `results/historical_manuscript_figures/cache/`, holding the selected tICA reference and refit UMAPs (Figure 8);
+- `supplementary/tables/S1_ADNI_semisynthetic_UMAP.csv` (Figure S8), `S2_TCGA_semisynthetic_UMAP.csv` (Figure S9), and `S3_observed_UMAP.csv` (Figure S5).
 
-Keep this archive outside the public repository. The final figures are supplied in `figures/`, subject to redistribution clearance.
+Keep the archive outside the public repository. The published figures are in `figures/`.
 
-### Historical patient-visualization helpers
+The scripts that originally produced these coordinates are in `code/figures/patient_visualizations/` (see its [README](../code/figures/patient_visualizations/README.md)). One of them, `select_semisynthetic_examples.py`, needs no private data: it repeats the choice of the tICA repetitions shown in Figure 8 from the saved results and writes its output to `build/patient_visualizations/`. The others need patient-level fits or data. Only load saved model files (`.pkl`, `.rds`) from a trusted source, because loading them can run code.
 
-`select_semisynthetic_examples.py` reproduces the historical tICA repetition-selection
-calculation from the included `results/semi_synthetic/adni_semi_synthetic_results.csv` and
-`tcga_semi_synthetic_results.csv` files. It writes its generated combined selection under
-`build/patient_visualizations/` and does not modify the published selection records.
+## What is not included
 
-`export_python_scores.py` requires two private patient-level fitted models; the aggregate
-metrics in `results/` are not sufficient. Pass a trusted fit directory containing
-`mofa/mofa_NA_0.pkl` and `mofa/mofa_MI_SF_0_imp1.pkl`:
-
-```bash
-python code/figures/patient_visualizations/export_python_scores.py \
-  --fits-dir /path/to/authorized/fits_python
-```
-
-The exported patient IDs and latent scores are written to
-`private_outputs/patient_visualizations/python_scores/` by default. The required fitted models
-are not included in this repository; only unpickle artifacts from a trusted source.
-
-## Scope
-
-The repository preserves the final reported results and the main scripts used to obtain them. It excludes temporary cluster recovery scripts, obsolete outputs, private intermediate objects, and restricted datasets. Some historic environment and random-initialization states cannot be reconstructed exactly. Reproducing a model run can therefore differ from reproducing a figure using its saved results.
+The repository contains the code and the final reported results. It does not contain the restricted ADNI and TCGA data, any patient-level intermediate files (imputations, fitted models, latent scores, bootstrap memberships), temporary scripts used to manage cluster jobs, or outputs that were superseded during the project.

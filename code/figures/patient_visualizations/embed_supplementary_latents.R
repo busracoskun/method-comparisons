@@ -1,5 +1,10 @@
-# Fit (or load) a reference UMAP on latent scores and project further score sets onto it
-# (usage: <reference_scores.csv> <model.uwot> <output.csv> [<query.csv> <output.csv>]...)
+# Fit a reference UMAP on one set of latent scores (or load it if already saved), then place
+# further score sets onto the same map, so that a refitted representation can be compared with
+# its reference in the same coordinates. Used for Figures S8 and S9.
+#
+# Usage:  Rscript embed_supplementary_latents.R <reference_scores.csv> <model.uwot> <output.csv>
+#                 [<query_scores.csv> <query_output.csv>] ...
+# Needs:  latent-score files exported by recreate_supplementary_latents.R (patient-level, private)
 
 # Arguments and the reference scores
 args <- commandArgs(trailingOnly = TRUE)

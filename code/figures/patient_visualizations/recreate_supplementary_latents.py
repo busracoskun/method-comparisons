@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Optional: recreate MCIA/GFA latent scores for the selected MCAR repetitions (Figures S8, S9).
+"""Optional: recreate the MCIA and GFA latent scores behind Figures S8 and S9.
 
-Requires the repetition selection (mcia_gfa_umap_selection.csv) derived from the metric tables.
-Existing score CSVs are reused. Runs recreate_supplementary_latents.R with the configured R
-installation; it does not run run_benchmark.py or the full benchmark.
+Reads which repetitions to recreate from results/semi_synthetic/mcia_gfa_umap_selection.csv
+(chosen from the metric tables alone), then runs recreate_supplementary_latents.R with the R
+installation set in config/. Score files that already exist are reused. It needs the authorized
+input data, but it does not run run_benchmark.py or the full experiment.
 """
 
 import argparse

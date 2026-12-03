@@ -1,4 +1,8 @@
-"""Shared publication style and encodings for all manuscript panels."""
+"""Shared figure style: fonts, sizes, colors, markers, and display names for every figure.
+
+Imported by the other plotting modules, so that all figures look the same. Change a color or a
+method's display name here and it changes everywhere.
+"""
 
 import matplotlib
 

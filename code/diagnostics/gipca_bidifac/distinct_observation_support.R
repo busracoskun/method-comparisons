@@ -1,5 +1,7 @@
-# Count distinct observed patients per feature, overall and in each of the 1000 bootstrap
-# replicates. See README.md
+# Count how many distinct patients have an observed value for each feature, in the full data and
+# in each of the 1,000 bootstrap replicates (resampling repeats patients, so fewer are distinct).
+#
+# Needs:  BENCH_ARCHIVE_DIR, the private original analysis folder. See README.md in this folder.
 
 diag_out <- Sys.getenv("DIAGNOSTIC_OUTPUT_DIR", "private_outputs/diagnostics/gipca_bidifac")
 for (part in c("private", "public")) {

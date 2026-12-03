@@ -1,9 +1,17 @@
-"""Run TCGA MOFA and CMF (bootstrap or full cohort) with the TCGA loaders from mofa_cmf_tcga."""
+"""Fit MOFA and CMF on TCGA, either on bootstrap replicates or once on the full cohort.
+
+Launched by run_benchmark.py (tcga-observed). Importing mofa_cmf_tcga swaps the TCGA data loader,
+SIS, and imputation into the shared MOFA/CMF module, which then runs exactly as it does for
+ADNI. OBSERVED_MODE ("bootstrap" or "full") chooses the analysis.
+
+Outputs: <output>/tcga/bootstrap_python/ or full_python/ (results) and fits_python/ (saved fits).
+"""
 
 import os
 from pathlib import Path
 import mofa_cmf_tcga as tcga
 
+# Settings for this run, taken from the environment variables set by run_benchmark.py
 pm = tcga.base
 mode = os.environ["OBSERVED_MODE"]
 work = Path(os.environ["BENCH_WORK_DIR"])

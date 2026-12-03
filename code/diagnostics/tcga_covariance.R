@@ -1,7 +1,13 @@
-# Per-modality covariance diagnostics of the TCGA complete-case inputs (X_cc, X_cc_sf): zero
-# variance, duplicated columns, near-collinear pairs, and covariance rank. Also checks the
-# duplicated methylation pair (RNU5D, RNU5E) in the raw prepared file. Read-only: does not call
-# GPCCA, SIS, imputation, or bootstrap code
+# Covariance checks of the TCGA complete-case inputs (X_cc and X_cc_sf), modality by modality:
+# zero-variance features, duplicated columns, near-collinear pairs, and covariance rank. Also
+# confirms that the methylation features RNU5D and RNU5E are identical in the raw prepared file.
+# Read-only: GPCCA, SIS, imputation, and the bootstrap are not run.
+#
+# Usage:  Rscript code/diagnostics/tcga_covariance.R
+# Needs:
+#         prepared variables from an observed-data run (run_benchmark.py tcga-observed
+#         --mode prepare), found under BENCH_PREPARED_DIR (default private_outputs/)
+# Output: DIAGNOSTIC_OUTPUT_DIR (default private_outputs/diagnostics/gpcca/)
 
 # Paths and prepared variables
 root <- Sys.getenv("BENCH_PREPARED_DIR", "private_outputs")

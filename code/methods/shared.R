@@ -1,11 +1,19 @@
-# Model-running helpers shared by the ADNI and TCGA method files
+# Helpers shared by the ADNI and TCGA method files (adni.R and tcga.R).
+#
+# Sourced by load_dataset() before the dataset-specific method file. Contains the loader for the
+# external GIPCA code, the function that saves fitted models, and the two functions that apply a
+# list of methods to the incomplete matrix (run_NA) and to the imputed matrices
+# (run_multiple_complete).
 
+# Return y when x is NULL, otherwise x
 `%||%` <- function(x, y) {
   if (is.null(x)) y else x
 }
 
-# Historical GIPCA source was downloaded from mutable GitHub master
-# Supply the exact source snapshot to reproduce this method; never substitute it
+# Load the GIPCA source files once per session. GIPCA is not an R package: the original analysis
+# loaded its code from the GitHub repository's main branch, which can change. To reproduce the
+# results, use the exact snapshot listed in config/external_sources.json (fetched with
+# code/download_external_sources.py) rather than a newer version.
 load_gipca_once <- local({
   loaded <- FALSE
   function() {
@@ -28,7 +36,8 @@ load_gipca_once <- local({
   }
 })
 
-# Save one fitted model under <base_dir>/<model>/
+# Save one fitted model as <base_dir>/<model>/<model>_<STRATEGY>_<replicate>[_imp<m>].rds and
+# return the file path
 save_boot_model <- function(obj, model_name, style, boot, imp = NULL, base_dir = CLEAN_MODEL_DIR) {
   model_name <- tolower(model_name)
   style <- toupper(style)
@@ -40,7 +49,8 @@ save_boot_model <- function(obj, model_name, style, boot, imp = NULL, base_dir =
   model_file
 }
 
-# Fit methods that accept incomplete inputs (the NA strategy) on the incomplete matrix
+# NA strategy: fit the methods directly on the incomplete matrix. This is run_complete() (defined
+# in adni.R / tcga.R) under another name, kept so that the calling code reads clearly.
 run_NA <- function(
   X_na, layer_vec, diag_labels, miss_labels, mmse_vec, models, n_factors = 3,
   save_models = FALSE, model_dir = CLEAN_MODEL_DIR, style = "NA", boot = NA_integer_
@@ -52,8 +62,9 @@ run_NA <- function(
   )
 }
 
-# Fit methods on each imputed matrix. With fs = TRUE, SIS is run on every imputation and
-# only features selected in at least 4 imputations are kept (frequency threshold)
+# MI_SF strategy: fit the methods on each imputed matrix and return one row per method and
+# imputation. With fs = TRUE, SIS screening is run on every imputation and only the features
+# selected in at least 4 of the 5 imputations are kept.
 run_multiple_complete <- function(
   imp_list, layer_vec, fs_diag_labels, cluster_diag_labels, cluster_miss_labels, clin_df, models,
   fs = FALSE, n_factors = 3, save_models = FALSE, model_dir = CLEAN_MODEL_DIR,

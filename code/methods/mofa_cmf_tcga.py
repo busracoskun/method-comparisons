@@ -1,8 +1,13 @@
-"""TCGA versions of the dataset-specific pieces of mofa_cmf.py.
+"""TCGA versions of the dataset-specific parts of mofa_cmf.py.
 
-Importing this module replaces the data loader, SIS screening, and imputation cache in
-mofa_cmf with the TCGA functions below, which follow load_prepared_tcga.R, tcga.R, and
-prepare_tcga.R. All other model and evaluation code is shared.
+mofa_cmf.py was written for ADNI. Importing this module replaces three of its functions with the
+TCGA versions defined below, so that all the shared model and evaluation code can run on TCGA:
+
+    load_and_process_data()       becomes  load_and_process_data_tcga()  (as load_prepared_tcga.R)
+    sel_SIS()                     becomes  sel_SIS_tcga()  (as in tcga.R)
+    load_or_create_imputations()  becomes  load_or_create_tcga_imputations()  (as prepare_tcga.R)
+
+The replacement happens at the bottom of this file. Used by code/observed_data/run_tcga_mofa_cmf.py.
 """
 
 from __future__ import annotations
@@ -17,7 +22,7 @@ import pandas as pd
 
 import mofa_cmf as base
 
-# PATHS
+# Input and cache locations -----------------------------------------------------------------------
 
 BENCH_DIR = Path(os.environ["BENCH_WORK_DIR"])
 TCGA_INPUT_DIR = Path(os.environ.get("TCGA_INPUT_DIR", os.environ["TCGA_INPUT_DIR"]))
@@ -30,12 +35,15 @@ VARIABLE_DIR = BENCH_DIR / "variables"
 VARIABLE_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# INPUT HELPERS
+# Input helpers -----------------------------------------------------------------------------------
 
+# Text values read as missing, matching the R reader in load_prepared_tcga.R
 NA_VALUES = ["", "NA", "N/A", "NaN", "NULL"]
 
 
 def read_prepared_omics(path: Path, modality: str) -> pd.DataFrame:
+    """Read one modality file as a numeric patients x features table, with the same checks as
+    the R reader (present, unique IDs; numeric, finite values)."""
     if not path.exists():
         raise FileNotFoundError(f"Required {modality} file was not found: {path}")
 
@@ -64,6 +72,7 @@ def read_prepared_omics(path: Path, modality: str) -> pd.DataFrame:
 
 
 def read_prepared_clinical(path: Path) -> pd.DataFrame:
+    """Read the clinical table, check its IDs, and confirm the required columns are present."""
     if not path.exists():
         raise FileNotFoundError(f"Required TCGA clinical file was not found: {path}")
 
@@ -114,7 +123,7 @@ def r_make_unique(names: List[str]) -> List[str]:
     return [str(x) for x in result]
 
 
-# DATA LOADING
+# Data loading ------------------------------------------------------------------------------------
 
 
 def load_and_process_data_tcga(settings: base.Settings) -> Dict[str, object]:
@@ -232,7 +241,7 @@ def load_and_process_data_tcga(settings: base.Settings) -> Dict[str, object]:
     }
 
 
-# FEATURE SCREENING
+# Feature screening -------------------------------------------------------------------------------
 
 
 def sel_SIS_tcga(X_complete: pd.DataFrame, label_vec: pd.Series, seed: int = 100) -> List[str]:
@@ -271,7 +280,7 @@ def sel_SIS_tcga(X_complete: pd.DataFrame, label_vec: pd.Series, seed: int = 100
     return X_use.columns[selected_r - 1].tolist()
 
 
-# IMPUTATION CACHE
+# Imputation cache --------------------------------------------------------------------------------
 
 
 def load_or_create_tcga_imputations(X_na: pd.DataFrame, settings: base.Settings):
@@ -324,7 +333,7 @@ def load_or_create_tcga_imputations(X_na: pd.DataFrame, settings: base.Settings)
     return imputations
 
 
-# REPLACE THE DATASET-SPECIFIC FUNCTIONS IN THE SHARED MODULE
+# Replace the dataset-specific functions in mofa_cmf.py -------------------------------------------
 
 base.load_and_process_data = load_and_process_data_tcga
 base.sel_SIS = sel_SIS_tcga

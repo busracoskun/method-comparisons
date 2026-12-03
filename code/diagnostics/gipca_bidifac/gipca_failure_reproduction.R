@@ -1,5 +1,7 @@
-# Reproduce the GIPCA failures on ADNI bootstrap replicates 3, 8, and 865 and report the
-# non-finite SVD input that stops the fit. See README.md
+# Reproduce the GIPCA failures on ADNI bootstrap replicates 3, 8, and 865, and report the
+# non-finite values in the SVD input that stop the fit.
+#
+# Needs:  BENCH_ARCHIVE_DIR, the private original analysis folder. See README.md in this folder.
 
 diag_out <- Sys.getenv("DIAGNOSTIC_OUTPUT_DIR", "private_outputs/diagnostics/gipca_bidifac")
 for (part in c("private", "public")) {

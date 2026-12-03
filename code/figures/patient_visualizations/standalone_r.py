@@ -1,6 +1,9 @@
-"""Run a supplementary R helper in this folder with the configured R installation.
+"""Run one of the R helpers in this folder with the R installation set in config/.
 
 Usage: python standalone_r.py <script.R> [args...]
+
+This applies the r_home, r_library, and library_paths settings from config/default.json and
+config/host.local.json, so the helpers find the same R packages as the main analysis.
 """
 
 import json

@@ -1,8 +1,24 @@
-"""MOFA and CMF wrappers, evaluation metrics, and the ADNI observed-data bootstrap.
+"""The two Python methods (MOFA and CMF): wrappers, evaluation metrics, and bootstrap code.
 
-Clustering, SIS screening, imputation, and bootstrap resampling call R through rpy2 so that
-seeds and results match the R pipeline (code/methods/adni.R). mofa_cmf_tcga.py adapts this
-module to TCGA, and the semi-synthetic driver reuses its model wrappers.
+This module is the Python counterpart of code/methods/adni.R. It is imported, never run on its
+own: by the ADNI observed-data scripts in code/observed_data/, by mofa_cmf_tcga.py (which swaps in
+the TCGA data loader, SIS, and imputation functions), and by the semi-synthetic driver, which
+reuses fit_mofa() and fit_cmf().
+
+To keep MOFA and CMF directly comparable with the R methods, every step that involves random
+numbers or a statistical routine shared with R (k-means clustering, SIS screening, missForest
+imputation, and bootstrap resampling) is carried out in R through rpy2, with the same seeds.
+
+Contents (in file order):
+    Settings                 run settings, read partly from environment variables
+    Data loading             load_and_process_data()
+    Evaluation metrics       score_clusters(), score_regression()
+    Feature screening        sel_SIS()
+    Imputation               load_or_create_imputations()
+    Models                   fit_mofa(), fit_cmf()
+    Running models           run_model(), run_complete(), run_NA(), run_multiple_complete()
+    Bootstrap                bootstrap_pipe()
+    Benchmark drivers        run_benchmark() (bootstrap), run_full_benchmark() (full cohort)
 """
 
 from __future__ import annotations
@@ -29,8 +45,9 @@ from sklearn.metrics import (
     rand_score,
 )
 
-# SETTINGS
+# Settings ----------------------------------------------------------------------------------------
 
+# Repository root (the folder that contains config/default.json) and this run's output folder
 CLEAN_ROOT = next(
     p for p in Path(__file__).resolve().parents if (p / "config/default.json").is_file()
 )
@@ -40,22 +57,33 @@ LONG_DIR = CLEAN_ROOT
 
 @dataclass
 class Settings:
+    """Settings for one MOFA/CMF run. The defaults reproduce the manuscript; the driver scripts
+    override the input and output folders and the bootstrap range for each run."""
+
+    # Input folder, output folders, and whether fitted models are saved
     data_dir: Path = Path(os.environ["ADNI_INPUT_DIR"])
     out_dir: Path = SCRIPT_DIR / "results_boot_python"
     model_dir: Path = SCRIPT_DIR / "Bootstraps"
     save_models: bool = True
+    # Model and imputation settings shared with the R pipeline
     n_factors: int = 3
     m_imputations: int = 5
     imputation_seed: int = 10
-    # Number of bootstrap replicates handled by this array element
+    # Bootstrap range handled by this run (a run covers replicates bootstrap_start to
+    # bootstrap_start + bootstrap_B - 1; replicate b uses the seed bootstrap_seed + b)
     bootstrap_B: int = int(os.environ.get("B_BOOT", "5"))
     bootstrap_start: int = int(os.environ.get("BOOT_START", "1"))
     bootstrap_seed: int = 100
     n_jobs_bootstrap: int = int(os.environ.get("LSB_DJOB_NUMPROC", "1"))
+    # Strategies and methods to run, and the MI_SF rule (a feature must be selected by SIS in at
+    # least 4 of the 5 imputations)
     styles_to_run: Tuple[str, ...] = ("NA", "CC_SF", "MI_SF")
     models: Tuple[str, ...] = ("mofa", "cmf")
     sf_frequency_threshold: int = 4
+    # Draw bootstrap samples with R's sampler, so they match the R methods' samples exactly
     use_r_bootstrap_sampling: bool = True
+    # CMF: regularization strength, number of iterations, solver, and whether each feature's
+    # modality is passed to the model as side information
     cmf_lambda: float = 0.1
     cmf_niter: int = 30
     cmf_method: str = "als"
@@ -76,7 +104,7 @@ def r_kmeans_labels(latent_matrix: np.ndarray, n_clusters: int, seed: int) -> np
     return np.asarray(fit.rx2("cluster"), dtype=int)
 
 
-# DATA LOADING
+# Data loading ------------------------------------------------------------------------------------
 
 
 def standardize_with_nan(X: pd.DataFrame) -> pd.DataFrame:
@@ -146,7 +174,7 @@ def load_and_process_data(settings: Settings) -> Dict[str, object]:
     }
 
 
-# EVALUATION METRICS
+# Evaluation metrics ------------------------------------------------------------------------------
 
 
 def score_clusters(
@@ -203,7 +231,7 @@ def score_regression(latent_matrix: pd.DataFrame, mmse_vec: Optional[pd.Series])
     return float(model.score(latent_matrix.loc[keep].to_numpy(), y.loc[keep].to_numpy()))
 
 
-# FEATURE SCREENING (*_SF STRATEGIES)
+# Feature screening (used by the CC_SF and MI_SF strategies) --------------------------------------
 
 
 def sel_SIS(X_complete: pd.DataFrame, label_vec: pd.Series, seed: int = 100) -> List[str]:
@@ -262,7 +290,7 @@ def sel_SIS(X_complete: pd.DataFrame, label_vec: pd.Series, seed: int = 100) -> 
     return X_use.columns[selected_r - 1].tolist()
 
 
-# IMPUTATION
+# Imputation --------------------------------------------------------------------------------------
 
 
 def impute_once(X_na: pd.DataFrame, seed: int) -> pd.DataFrame:
@@ -328,7 +356,7 @@ def load_or_create_imputations(X_na: pd.DataFrame, settings: Settings) -> List[p
     return imp_list
 
 
-# MODELS
+# Models ------------------------------------------------------------------------------------------
 
 
 def get_view_columns(
@@ -493,13 +521,15 @@ def fit_cmf(
     return Z, W, fit
 
 
-# RUNNING MODELS
+# Running models ----------------------------------------------------------------------------------
 
 
 def save_boot_model(
     obj: Dict[str, Any], model_name: str, style: str, boot: int, settings: Settings,
     imp: Optional[int] = None
 ) -> str:
+    """Save one fitted model as <model_dir>/<model>/<model>_<STRATEGY>_<replicate>[_imp<m>].pkl
+    and return the file path."""
     model_name = model_name.lower()
     style = style.upper()
     model_dir = settings.model_dir / model_name
@@ -573,6 +603,7 @@ def run_complete(
     mmse_vec: pd.Series, models: Sequence[str], n_factors: int, model_seed: int, settings: Settings,
     style: str, boot: int, imp: Optional[int] = None
 ) -> pd.DataFrame:
+    """Fit and score each requested method on one complete or incomplete matrix."""
     # One result row per model
     rows = [
         run_model(
@@ -597,6 +628,7 @@ def run_NA(
     )
 
 
+# Metric columns that every result row carries (same names as in the R pipeline)
 METRIC_COLUMNS = [
     "rand_diag", "ari_diag", "chi_diag", "db_diag", "pve_diag",
     "rand_miss", "ari_miss", "chi_miss", "db_miss", "pve_miss", "R2",
@@ -645,12 +677,13 @@ def run_multiple_complete(
     return pd.concat(rows, ignore_index=True)
 
 
-# BOOTSTRAP
+# Bootstrap ---------------------------------------------------------------------------------------
 
 
 def _bootstrap_series(
     values: pd.Series, sampled_ids: Sequence[str], new_index: pd.Index
 ) -> pd.Series:
+    """Reorder a per-patient series to match a bootstrap sample, giving it the sample's index."""
     return pd.Series(values.reindex(sampled_ids).to_numpy(), index=new_index, name=values.name)
 
 
@@ -808,7 +841,7 @@ def bootstrap_pipe(
     return pd.concat(results, ignore_index=True)
 
 
-# BENCHMARK DRIVERS
+# Benchmark drivers -------------------------------------------------------------------------------
 
 
 def run_benchmark(settings: Settings) -> pd.DataFrame:

@@ -1,11 +1,18 @@
-# Re-score saved ADNI full-cohort fits without refitting the models
-# Clustering metrics are recomputed with guards for undefined cases (e.g. CC_SF fits, where
-# every patient has missingness class "CC"). Writes metrics, errors, and notes to
-# <output>/adni/full_rescored
+# Re-score the saved ADNI full-cohort fits without refitting any model.
+#
+# Launched by run_benchmark.py (adni-observed --mode rescore, or automatically after a full run
+# with save_models = true). It reads every saved fit in <output>/adni/fits and fits_python and
+# recomputes the clinical-alignment metrics from the saved latent scores.
+#
+# Why this exists: some metrics are undefined for some fits. For example, every patient in a
+# CC_SF fit is a complete case, so clustering against modality-availability categories has only
+# one class. This script records such metrics as undefined, with a note, instead of failing.
+#
+# Output: <output>/adni/full_rescored/ (metrics, errors, and notes as CSV files).
 
 source(file.path(Sys.getenv("CLEAN_ROOT"), "code", "load_dataset.R"))
 
-# Packages and paths
+# Required packages and input/output locations
 required_packages <- c("dplyr", "clusterCrit", "mclust", "matrixStats")
 missing_packages <- required_packages[
   !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
@@ -32,7 +39,7 @@ if (!file.exists(ANALYSIS_VARS_FILE)) {
   stop("analysis_variables.rds not found: ", ANALYSIS_VARS_FILE)
 }
 
-# HELPERS
+# Helpers -----------------------------------------------------------------------------------------
 
 `%||%` <- function(x, y) {
   if (is.null(x)) y else x
@@ -161,7 +168,7 @@ score_regression <- function(latent_matrix, mmse_vec) {
   summary(fit)$r.squared
 }
 
-# LOAD ANALYSIS VARIABLES AND SAVED FITS
+# Load analysis variables and saved fits ----------------------------------------------------------
 
 av <- readRDS(ANALYSIS_VARS_FILE)
 required_av <- c("X_na", "X_cc_sf", "diag_labels", "missingness_label", "mmse_vec", "imp_list_file")
@@ -184,7 +191,7 @@ if (!length(files)) {
 }
 cat("Found ", length(files), " full-run RDS files.\n", sep = "")
 
-# SCORE SAVED FITS
+# Score saved fits --------------------------------------------------------------------------------
 
 # Extract model, strategy, and imputation index from a saved filename
 parse_filename <- function(path) {
@@ -361,7 +368,7 @@ if (!nrow(raw_metrics)) {
   stop("No full-run metrics could be reconstructed.")
 }
 
-# SUMMARIZE AND WRITE
+# Summarize and write -----------------------------------------------------------------------------
 
 # One logical full run per model and strategy: MI_SF is averaged across saved imputations,
 # as in the benchmark; NA and CC_SF normally have one saved object each

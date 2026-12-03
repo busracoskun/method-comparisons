@@ -1,6 +1,15 @@
-# Cross-tabulate diagnosis and modality-availability categories in the prepared cohorts, and
-# compute the Rand and adjusted Rand indices between the two partitions (the reference lines
-# in Figures 3 and 4). Also verifies that the saved labels match the raw input files
+# How strongly is diagnosis associated with modality availability, before any model is fitted?
+#
+# Cross-tabulates diagnosis against modality-availability category in both cohorts and computes
+# the Rand and adjusted Rand indices between the two groupings. These are the dashed reference
+# lines in Figures 3 and 4. Also checks that the saved labels match the raw input files.
+#
+# Usage:  Rscript code/diagnostics/diagnosis_missingness.R   (from the repository root)
+# Needs:  the authorized ADNI/TCGA inputs and
+#         prepared variables from an observed-data run (run_benchmark.py <dataset>-observed
+#         --mode prepare), found under BENCH_PREPARED_DIR (default private_outputs/)
+# Output: DIAGNOSTIC_OUTPUT_DIR (default private_outputs/diagnostics/diagnosis_missingness/);
+#         the shareable tables were copied to results/diagnostics/
 
 # Paths
 out <- Sys.getenv("DIAGNOSTIC_OUTPUT_DIR", "private_outputs/diagnostics/diagnosis_missingness")

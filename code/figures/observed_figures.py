@@ -1,4 +1,8 @@
-"""Figures 3 and 4: clinical alignment of the observed-data latent spaces (ADNI and TCGA)."""
+"""Figures 3 and 4: clinical alignment of the observed-data latent spaces (ADNI and TCGA).
+
+Called by render_figures.py. Before plotting, clinical_data() checks that the plotted values
+agree with the bootstrap summary table, so a figure cannot silently drift from the saved results.
+"""
 
 from pathlib import Path
 import numpy as np
@@ -11,6 +15,7 @@ from aggregate import fitted, method_axis, read
 from figure_style import plt, STRATEGY, WIDTH, marker_handles, methods_for_dataset, panel, save
 
 DATA = ROOT / "results/observed_data"
+# Colors and markers of the two cohorts, and the three metrics plotted (one panel each)
 COHORT = {"ADNI": ("#0072B2", "o"), "TCGA": ("#B64A00", "s")}
 CLINICAL_METRICS = ["rand_diag", "R2", "rand_miss"]
 

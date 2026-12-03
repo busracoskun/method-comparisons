@@ -1,7 +1,9 @@
-"""Summarize intNMF fitting times from the sensitivity analysis (no fitting).
+"""Summarize intNMF fitting times from the separate intNMF sensitivity analysis (Figure S10).
 
-These runs are kept separate: the repaired TCGA intNMF masks are not pooled with the main
-semi-synthetic experiment.
+Runs on the saved results alone:  python code/diagnostics/intnmf_runtime_summary.py
+No model is fitted. The TCGA intNMF results come from a separate rerun with different missingness
+masks, so they are summarized on their own and never pooled with the main semi-synthetic
+experiment. Writes to build/intnmf_runtime/.
 """
 
 from pathlib import Path
@@ -9,7 +11,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-# Output folder (under build/)
+# Output folder, which must be inside build/
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT
 p = argparse.ArgumentParser()

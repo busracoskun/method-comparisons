@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Run the semi-synthetic modality-loss experiment for MOFA and CMF.
+"""Semi-synthetic modality-loss experiment for the two Python methods, MOFA and CMF.
 
-The data preparation, missingness masks, missForest imputations, and recovery metrics come
-from code/semi_synthetic/modality_loss_and_recovery.R (called through rpy2), with the same
-scenario seeds, so MOFA and CMF are evaluated on exactly the scenarios used for the R methods.
+Launched by run_benchmark.py (adni-semisynthetic or tcga-semisynthetic) and the Python counterpart
+of modality_loss_and_recovery.R. The data preparation, missingness masks, missForest imputations,
+and recovery metrics are taken from that R script (called through rpy2) with the same scenario
+seeds, so MOFA and CMF are evaluated on exactly the same scenarios as the R methods.
+
+PY_SEMISYNTH_MODE chooses the stage, as in the R script: ground_truth, run (one task,
+PY_SEMISYNTH_TASK_ID = 1..600), or combine. Outputs go to PY_SEMISYNTH_OUT_DIR.
 """
 
 from __future__ import annotations
@@ -22,7 +26,7 @@ import pandas as pd
 import rpy2.robjects as ro
 from rpy2.robjects.vectors import FloatVector, StrVector
 
-# SETTINGS
+# Settings ----------------------------------------------------------------------------------------
 
 PROJECT_ROOT = Path(os.environ.get("PROJECT_ROOT", os.environ["CLEAN_ROOT"]))
 BENCH_DIR = Path(os.environ["BENCH_WORK_DIR"])
@@ -57,7 +61,8 @@ COMBINED_DIR = OUT_DIR / "combined"
 for directory in (OUT_DIR, GROUND_TRUTH_DIR, TASK_DIR, COMBINED_DIR):
     directory.mkdir(parents=True, exist_ok=True)
 
-# Load the shared MOFA/CMF module; @dataclass needs the module registered in sys.modules
+# Load the shared MOFA/CMF module (code/methods/mofa_cmf.py) from its file path. It must be
+# registered in sys.modules before it runs, because its @dataclass needs to find its own module.
 if not PYTHON_METHODS_FILE.exists():
     raise FileNotFoundError(f"Missing mofa_cmf.py: {PYTHON_METHODS_FILE}")
 spec = importlib.util.spec_from_file_location("python_methods_existing", PYTHON_METHODS_FILE)
@@ -67,7 +72,7 @@ sys.modules[spec.name] = pm
 spec.loader.exec_module(pm)
 
 
-# R HELPERS
+# R helpers ---------------------------------------------------------------------------------------
 
 
 def load_r_helpers():
@@ -149,7 +154,7 @@ def load_r_helpers():
 R_HELPERS = load_r_helpers()
 
 
-# CONVERSION HELPERS
+# Conversion helpers ------------------------------------------------------------------------------
 
 
 def r_matrix_to_df(x) -> pd.DataFrame:
@@ -175,7 +180,7 @@ def df_to_r_matrix(df: pd.DataFrame):
     return r_matrix
 
 
-# DATA AND TASK SETUP
+# Data and task setup -----------------------------------------------------------------------------
 
 
 def prepare_dataset(dataset: str) -> Dict[str, Any]:
@@ -214,7 +219,7 @@ def map_task(task_id: int) -> Dict[str, Any]:
     }
 
 
-# FITTING AND METRICS
+# Fitting and metrics -----------------------------------------------------------------------------
 
 
 def fit_model(model: str, X: pd.DataFrame, layer_vec: pd.Series, seed: int) -> Dict[str, Any]:
@@ -288,7 +293,7 @@ def compare_fit(baseline: Dict[str, Any], fitted: Dict[str, Any], layer_r) -> Di
         return {"status": "metric_failed", "error_message": str(exc)}
 
 
-# GROUND TRUTH
+# Ground truth ------------------------------------------------------------------------------------
 
 
 def build_ground_truth():
@@ -358,7 +363,7 @@ def build_ground_truth():
         raise RuntimeError("One or more MOFA/CMF ground-truth fits failed.")
 
 
-# SCENARIOS AND TASKS
+# Scenarios and tasks -----------------------------------------------------------------------------
 
 
 def generate_scenario(

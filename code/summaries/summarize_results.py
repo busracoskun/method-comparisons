@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Recalculate the bootstrap and recovery summary tables from the saved run-level records.
+"""Recalculate the summary tables in results/ from the saved run-level records.
 
-With --verify, every recalculated table is checked against its archived copy in results/.
-Outputs are written to build/recalculated by default.
+Runs on the saved results alone (no private data needed):
+
+    python code/summaries/summarize_results.py --verify
+
+It recomputes the bootstrap metric summaries, the semi-synthetic recovery summaries, fit counts,
+missing replicates, and run times from the per-replicate and per-repetition tables. With
+--verify, each recomputed table is compared with the saved copy in results/, and the script stops
+with an error if any value differs. Outputs are written to build/recalculated/ by default.
 """
 
 from pathlib import Path
@@ -26,6 +32,8 @@ SEMI = [
 
 
 def read(path):
+    """Read a results CSV, treating only empty cells and NaN/NULL text as missing. The text "NA"
+    is kept as is, because it is also the name of a strategy."""
     return pd.read_csv(
         path, keep_default_na=False, na_values=["", "NaN", "nan", "NULL"], low_memory=False,
         float_precision="round_trip"
@@ -91,7 +99,7 @@ def main():
     p.add_argument("--verify", action="store_true")
     a = p.parse_args()
 
-    # Output folder (never inside results/)
+    # Output folder; writing inside results/ is refused so the saved tables cannot be overwritten
     out = a.output.resolve()
     if out == ROOT / "results" or (ROOT / "results") in out.parents:
         p.error("Choose an output outside frozen results/")

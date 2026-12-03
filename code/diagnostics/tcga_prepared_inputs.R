@@ -1,6 +1,10 @@
-# Per-modality dimensions, zero-variance and duplicated features, covariance rank, and
-# invertibility of the prepared complete-case inputs (X_cc, X_cc_sf) for TCGA and ADNI
-# (usage: <prepared_root>)
+# Basic checks of the prepared complete-case inputs (X_cc and X_cc_sf) of both datasets, modality
+# by modality: dimensions, zero-variance and duplicated features, covariance rank, and whether the
+# covariance matrix can be inverted.
+#
+# Usage:  Rscript code/diagnostics/tcga_prepared_inputs.R <prepared_root>
+# Needs:  prepared variables of both datasets under <prepared_root>/<dataset>/variables/
+# Output: DIAGNOSTIC_OUTPUT_DIR (default private_outputs/diagnostics/gpcca/)
 
 # Paths
 args <- commandArgs(trailingOnly = TRUE)

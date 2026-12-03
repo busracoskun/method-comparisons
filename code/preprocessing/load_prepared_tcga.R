@@ -1,8 +1,25 @@
-# Load and align the prepared TCGA assay and clinical inputs
-# Sourced by load_dataset() into the dataset environment; defines X_all, X_stand, layer_vec,
-# feature_name_map, diag_labels, mmse_vec (Karnofsky score), missingness_label, and common_ids
+# Load and align the prepared TCGA inputs: mRNA, DNA methylation, RPPA, and clinical data.
+#
+# Sourced by load_dataset() (code/load_dataset.R), not run on its own. Reads these files from
+# TCGA_INPUT_DIR, each with patients in rows and a sample ID in the first column:
+#   irsem_fs.csv  mRNA expression   imeth_fs.csv  DNA methylation   irppa_fs.csv  RPPA (protein)
+#   clin_common.csv  disease group (GBM or LGG), Karnofsky score, and missingness category
+# An optional imirna_fs.csv (miRNA) is read if present; it was not present for the manuscript.
+#
+# Defines, for the patients with a clinical record and a disease group:
+#   X_all, X_stand     patients x features matrix of all modalities, raw and standardized; a
+#                      patient without an assay has NA in all of that assay's columns
+#   layer_vec          the modality of each column ("mrna", "methylation", "rppa")
+#   feature_name_map   internal (made-unique) and original feature names
+#   diag_labels        disease group of each patient
+#   mmse_vec           Karnofsky performance score (named mmse_vec so the shared method code,
+#                      written first for ADNI, can be reused unchanged)
+#   missingness_label  modality-availability category, taken from the clinical file
+#   common_ids         patients with every assay (the complete cases)
+#
+# The script stops with a descriptive error if an input is missing or malformed.
 
-# Input files
+# Input files -------------------------------------------------------------------------------------
 TCGA_MRNA_FILE <- file.path(TCGA_INPUT_DIR, "irsem_fs.csv")
 TCGA_METHYLATION_FILE <- file.path(TCGA_INPUT_DIR, "imeth_fs.csv")
 TCGA_RPPA_FILE <- file.path(TCGA_INPUT_DIR, "irppa_fs.csv")
@@ -15,9 +32,10 @@ if (length(missing_tcga_files)) {
   stop("Required prepared TCGA file(s) were not found:\n", paste(missing_tcga_files, collapse = "\n"))
 }
 
-# HELPERS
+# Helpers -----------------------------------------------------------------------------------------
 
-# Read one modality and check its IDs and values
+# Read one modality file as a numeric matrix, checking for blank or duplicated IDs,
+# duplicated feature names, non-numeric columns, and infinite values
 read_prepared_omics <- function(file_path, modality) {
   cat("Reading", modality, "from:", file_path, "\n")
   dat <- read.csv(
@@ -87,7 +105,7 @@ align_prepared_matrix <- function(M, ids) {
   out
 }
 
-# READ INPUTS
+# Read the inputs ---------------------------------------------------------------------------------
 
 # Read the modalities and the clinical table
 omics_list <- list(
@@ -109,7 +127,8 @@ if (length(missing_clinical_columns)) {
   stop("clin_common.csv is missing required columns: ", missing_list)
 }
 
-# Patients: union of assayed patients with a clinical record and a disease code
+# Analysed patients: anyone measured on at least one assay who also has a clinical record and a
+# disease group
 ids_by_modality <- lapply(omics_list, rownames)
 omics_union_ids <- Reduce(union, ids_by_modality)
 ids_score <- intersect(omics_union_ids, rownames(clin))
@@ -124,10 +143,10 @@ if (length(ids_score) < 2L) {
   stop("Fewer than two TCGA patients remain after clinical matching.")
 }
 
-# COMBINE MODALITIES
+# Combine the modalities into one matrix ----------------------------------------------------------
 
-# Feature names can repeat across modalities, so they are made unique in memory
-# and the original names are kept in feature_name_map
+# The same feature name can occur in two modalities (for example a gene in both mRNA and
+# methylation), so names are made unique in memory and the originals are kept in feature_name_map
 omics_aligned <- lapply(omics_list, align_prepared_matrix, ids = ids_score)
 original_feature_names <- unlist(lapply(omics_aligned, colnames), use.names = FALSE)
 internal_feature_names <- make.unique(original_feature_names, sep = ".")
@@ -137,6 +156,7 @@ feature_name_map <- data.frame(
   modality = feature_modalities, stringsAsFactors = FALSE
 )
 
+# Rename each modality's columns to their unique internal names
 cursor <- 1L
 for (modality in names(omics_aligned)) {
   width <- ncol(omics_aligned[[modality]])
@@ -163,8 +183,9 @@ storage.mode(X_stand) <- "double"
 
 layer_vec <- setNames(feature_modalities, internal_feature_names)
 
-# CLINICAL LABELS
+# Clinical labels ---------------------------------------------------------------------------------
 
+# Disease group and modality-availability category ("CC" = complete case first)
 diag_labels <- factor(diagnosis_raw)
 names(diag_labels) <- ids_score
 missingness_raw <- as.character(clin[ids_score, "missingness"])
@@ -175,17 +196,17 @@ missingness_levels <- c("CC", sort(setdiff(unique(missingness_raw), "CC")))
 missingness_label <- factor(missingness_raw, levels = missingness_levels)
 names(missingness_label) <- ids_score
 
-# The shared method code names the regression outcome mmse_vec; for TCGA it holds the
-# Karnofsky performance score
+# The continuous outcome is the Karnofsky performance score. It is stored as mmse_vec because the
+# shared method code, written first for ADNI, uses that name for the regression outcome.
 mmse_vec <- suppressWarnings(as.numeric(clin[ids_score, "karnofsky_performance_score"]))
 names(mmse_vec) <- ids_score
 regression_name <- "karnofsky_performance_score"
 
-# Patients observed in every modality
+# Complete cases: patients observed in every modality
 common_ids <- Reduce(intersect, ids_by_modality)
 common_ids <- intersect(common_ids, ids_score)
 
-# CONSISTENCY CHECKS
+# Consistency checks ------------------------------------------------------------------------------
 
 if (!identical(rownames(X_stand), names(diag_labels))) {
   stop("TCGA diagnosis labels are not aligned to X_stand rows.")
@@ -213,7 +234,7 @@ if (length(common_ids) < 2L) {
   stop("Fewer than two TCGA patients are present in every included modality.")
 }
 
-# Summary of the prepared input
+# Print a summary of the prepared input to the log
 cat("============================================================\n")
 cat("TCGA PREPARED INPUT SUMMARY\n")
 cat("============================================================\n")

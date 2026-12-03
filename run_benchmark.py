@@ -1,5 +1,20 @@
 #!/usr/bin/env python3
-"""Run observed-data or semi-synthetic experiments using authorized local data."""
+"""Run one stage of the observed-data or semi-synthetic experiments on authorized local data.
+
+This is the single entry point for every experiment in the repository. It reads the settings in
+config/, works out which R and Python scripts the requested stage needs, passes them their paths
+through environment variables, runs them one after another, and writes a log for each.
+"""
+
+# Typical use (see docs/settings.md for every option):
+#
+#   python run_benchmark.py adni-observed --mode bootstrap --count 1 --check   # validate only
+#   python run_benchmark.py adni-observed --mode bootstrap --count 1           # one replicate
+#   python run_benchmark.py tcga-semisynthetic --mode ground_truth             # reference fits
+#   python run_benchmark.py tcga-semisynthetic --task 1                        # one of 600 tasks
+#
+# Outputs go to <output_dir>/<dataset>/ (default private_outputs/, which Git ignores). Each run
+# also writes its full configuration and one log file per command to <output_dir>/<dataset>/logs/.
 
 import argparse
 import datetime
@@ -17,7 +32,7 @@ from project_paths import (
 
 ROOT = Path(__file__).resolve().parent
 
-# Methods implemented in R; mofa and cmf run in Python
+# The 18 methods implemented in R. The other two, "mofa" and "cmf", are implemented in Python.
 R_METHODS = {
     "rgcca", "gpcca", "block_pls", "gipca", "bsf", "nemo", "bidifac", "icluster", "fabia", "mcia",
     "intnmf", "gfa", "sgcca", "o2pls", "cia", "tica", "slide", "jive"
@@ -25,7 +40,8 @@ R_METHODS = {
 
 
 def parse_args():
-    # Pipeline, configuration, and run options
+    # The positional "pipeline" argument chooses the dataset and the analysis; every other
+    # option overrides one value from config/default.json for this run only.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "pipeline",
@@ -54,18 +70,23 @@ def parse_args():
 
 
 def select_methods(parser, args, config, dataset, semi):
-    """Validate the method list and split it into R and Python methods."""
+    """Validate the requested methods and split them into R and Python lists.
+
+    Without --methods, the default list for the analysis comes from config/default.json. The
+    order of the list is kept because it affects the random-number streams of the original runs.
+    """
     key = "semisynthetic_methods" if semi else "observed_methods"
 
     methods = args.methods.split(",") if args.methods else config[key]
 
-    # The repair profile only applies to TCGA intNMF
+    # The intNMF repair option reproduces a separate TCGA-only rerun (Figure S10) and is valid
+    # only for that one method and dataset.
     if args.tcga_intnmf_repair and (dataset != "tcga" or not semi or methods != ["intnmf"]):
         parser.error("Repair profile requires tcga-semisynthetic --methods intnmf")
     if (not methods or len(set(methods)) != len(methods) or set(methods) - R_METHODS - {"mofa", "cmf"}):
         parser.error("Unknown or duplicate methods")
 
-    # Split by implementation language and apply --engine
+    # Split by implementation language, then drop whichever language --engine excludes.
     r_methods = [name for name in methods if name in R_METHODS]
     python_methods = [name for name in methods if name in {"mofa", "cmf"}]
     if args.engine == "r":
@@ -76,7 +97,12 @@ def select_methods(parser, args, config, dataset, semi):
 
 
 def prepare_environment(args, config, dataset, mode, r_methods, python_methods, count, start):
-    """Resolve paths and build the environment variables read by the R and Python scripts."""
+    """Resolve all paths and build the environment variables that the R and Python scripts read.
+
+    The analysis scripts take no command-line arguments; everything they need (input folders,
+    output folder, method list, bootstrap range, mode) arrives through these variables.
+    Returns the dataset's output folder and the environment dictionary.
+    """
     output = local_path(args.output or config["output_dir"])
     work = check_output_tree(output / dataset)
     adni_input = authorized_input_path(config["adni_input_dir"])
@@ -85,16 +111,17 @@ def prepare_environment(args, config, dataset, mode, r_methods, python_methods, 
         authorized_input_path(config["cache_input_dir"]) if config.get("cache_input_dir") else None
     )
 
-    # Start from the current environment without legacy path variables
+    # Start from the current environment, but remove path variables that an older version of
+    # the pipeline used, so that a stale value cannot point a script at another run or dataset.
     env = os.environ.copy()
-    # Remove legacy paths that might point to a different run or dataset
     for key in (
         "BENCH_DIR", "DATA_DIR", "RESULTS_FULL_DIR", "FULL_MODEL_DIR", "PYTHON_METHODS_FILE",
         "FINAL_R_FILE", "FINAL_TCGA_FILE", "PREPROCESSED_DIR"
     ):
         env.pop(key, None)
 
-    # Variables read by the R and Python scripts
+    # Variables read by the R and Python scripts. The SEMISYNTH_* and PY_SEMISYNTH_* variables
+    # are only used by the semi-synthetic scripts; the others by the observed-data scripts.
     env.update(
         {
             "CLEAN_ROOT": str(ROOT), "BENCH_WORK_DIR": str(work), "BENCH_DATASET": dataset,
@@ -115,12 +142,13 @@ def prepare_environment(args, config, dataset, mode, r_methods, python_methods, 
         }
     )
 
-    # Optional R installation, library, and scratch locations
+    # Optional R installation and package library, for machines where R is not on the default path
     if config.get("r_home"):
         env["R_HOME"] = config["r_home"]
     if config.get("r_library"):
         env["R_LIBS_USER"] = config["r_library"]
 
+    # Keep every temporary and cache file inside private_outputs/ instead of system folders
     env["CACHE_INPUT_DIR"] = str(cache_input) if cache_input else ""
     env["TMP"] = env["TEMP"] = env["TMPDIR"]
     env["JOBLIB_TEMP_FOLDER"] = str(ROOT / "private_outputs/tmp/joblib")
@@ -129,35 +157,47 @@ def prepare_environment(args, config, dataset, mode, r_methods, python_methods, 
     env["LD_LIBRARY_PATH"] = os.pathsep.join(
         config.get("library_paths", []) + [env.get("LD_LIBRARY_PATH", "")]
     )
+    # One thread per numerical library unless the user already set otherwise; parallelism is
+    # handled across bootstrap replicates instead (the "cores" setting).
     for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
         env.setdefault(name, "1")
     return work, env
 
 
 def build_commands(dataset, mode, methods_r, methods_python, args, config, count, start):
-    """List the commands for one run; a (command, overrides) tuple adds environment overrides."""
+    """List the commands needed for one run, in the order they must be executed.
+
+    Each entry is either a command (a list of strings) or a (command, overrides) tuple, where
+    overrides is a dictionary of environment variables that apply to that command only.
+    """
     r = [config["rscript"], "--vanilla"]
     python = [config["python"]]
 
     commands = []
     semi = args.pipeline.endswith("semisynthetic")
 
+    # Re-score saved ADNI full-cohort fits without refitting (ADNI only)
     if mode == "rescore":
         commands.append(r + [str(ROOT / "code/observed_data/evaluate_saved_adni_fits.R")])
+    # Semi-synthetic analysis: the R and Python drivers are independent of each other
     elif semi:
         if methods_r:
             commands.append(r + [str(ROOT / "code/semi_synthetic/run_recovery_benchmark.R")])
         if methods_python:
             commands.append(python + [str(ROOT / "code/semi_synthetic/run_mofa_cmf_recovery.py")])
+    # Observed-data analysis
     else:
         if methods_r or mode == "prepare" or (dataset == "adni" and methods_python):
-            # ADNI Python fitting uses variables and imputations prepared by R
+            # The R script always runs first: it fits the R methods and also prepares the inputs
+            # and imputations that the ADNI Python scripts reuse. When only Python methods were
+            # requested, it is run in "prepare" mode so that it builds the inputs without fitting.
             override = {"OBSERVED_MODE": "prepare"} if not methods_r or mode == "prepare" else {}
             commands.append(
                 (r + [str(ROOT / "code/observed_data/run_observed_benchmark.R")], override)
             )
 
         if methods_python and mode != "prepare":
+            # ADNI bootstrap replicates for MOFA and CMF run as one process per replicate
             if dataset == "adni" and mode == "bootstrap":
                 for boot in range(start, start + count):
                     commands.append(
@@ -175,12 +215,15 @@ def build_commands(dataset, mode, methods_r, methods_python, args, config, count
                 )
                 commands.append(python + [str(ROOT / script)])
 
+    # After an ADNI full-cohort run with saved models, re-score the saved fits as well
     if dataset == "adni" and mode == "full" and config["save_models"]:
         commands.append(r + [str(ROOT / "code/observed_data/evaluate_saved_adni_fits.R")])
     return commands
 
 
 def ensure_inputs(parser, dataset, env):
+    """Stop with a clear message if any required input file is missing."""
+    # ADNI files may also be stored gzip-compressed (input_file() looks for name.gz as well)
     names = (
         ["meta.csv", "rnaseq.csv", "clin.csv"]
         if dataset == "adni"
@@ -196,7 +239,7 @@ def ensure_inputs(parser, dataset, env):
 def main():
     parser, args = parse_args()
 
-    # Parse and validate the requested run
+    # 1. Parse and validate the requested run
     config = load_config(args.config)
     dataset, analysis = args.pipeline.split("-", 1)
     semi = analysis == "semisynthetic"
@@ -229,7 +272,7 @@ def main():
     except ValueError as error:
         parser.error(str(error))
 
-    # Print the commands and check the inputs
+    # 2. Print the commands that will run, then confirm the input files exist
     commands = build_commands(dataset, mode, methods_r, methods_python, args, config, count, start)
     for entry in commands:
         command = entry[0] if isinstance(entry, tuple) else entry
@@ -239,7 +282,7 @@ def main():
         print("Configuration and input files OK. No fitting performed.")
         return
 
-    # Create output folders and record the configuration
+    # 3. Create the output folders and record the full configuration of this run
     work.mkdir(parents=True, exist_ok=True)
     for key in ("TMPDIR", "JOBLIB_TEMP_FOLDER", "XDG_CACHE_HOME", "MPLCONFIGDIR"):
         local_path(env[key]).mkdir(parents=True, exist_ok=True)
@@ -257,7 +300,7 @@ def main():
     }
     (logs / f"{stamp}_config.json").write_text(json.dumps(record, default=str, indent=2))
 
-    # Run each command, logging its output
+    # 4. Run each command in turn, stopping at the first failure
     for i, entry in enumerate(commands):
         command, overrides = entry if isinstance(entry, tuple) else (entry, {})
         with (logs / f"{stamp}_{i}.log").open("w") as log:

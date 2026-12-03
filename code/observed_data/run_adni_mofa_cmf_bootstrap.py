@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Run one ADNI observed-data bootstrap replicate (BOOT_ID) for MOFA and CMF.
+"""Fit MOFA and CMF on one ADNI observed-data bootstrap replicate, under all three strategies.
 
-The inputs and imputations are the ones prepared by the R pipeline, and the replicate is drawn
-with R's sampler, so MOFA/CMF see exactly the same bootstrap samples as the R methods.
+Launched by run_benchmark.py (adni-observed, bootstrap mode) once per replicate, with the
+replicate number in BOOT_ID. It reuses the inputs and imputations that the R script prepared
+(<output>/adni/variables/), and draws the replicate with R's sampler and seed 100 + BOOT_ID, so
+MOFA and CMF see exactly the same patients as the R methods in that replicate.
+
+Output: <output>/adni/results_boot_python/boot_ALL_styles_mofa_cmf_<BOOT_ID>.csv, one row per
+method and strategy, with the same columns as the R results.
 """
 
 from __future__ import annotations
@@ -17,7 +22,7 @@ import numpy as np
 import pandas as pd
 import rpy2.robjects as ro
 
-# SETTINGS
+# Settings ----------------------------------------------------------------------------------------
 
 BENCH_DIR = Path(os.environ["BENCH_WORK_DIR"])
 PYTHON_METHODS_FILE = Path(__file__).resolve().parents[2] / "code/methods" / "mofa_cmf.py"
@@ -38,7 +43,8 @@ BOOTSTRAP_SEED = 100
 M_IMPUTATIONS = 5
 SF_FREQ_THRESHOLD = 4
 
-# Load the shared MOFA/CMF module; registering it in sys.modules is required for its dataclass
+# Load the shared MOFA/CMF module (code/methods/mofa_cmf.py) from its file path. It must be
+# registered in sys.modules before it runs, because its @dataclass needs to find its own module.
 if not PYTHON_METHODS_FILE.exists():
     raise FileNotFoundError(f"Missing mofa_cmf.py: {PYTHON_METHODS_FILE}")
 spec = importlib.util.spec_from_file_location("python_methods_existing", PYTHON_METHODS_FILE)
@@ -48,7 +54,7 @@ sys.modules[spec.name] = pm
 spec.loader.exec_module(pm)
 
 
-# RDS CONVERSION HELPERS
+# RDS conversion helpers --------------------------------------------------------------------------
 
 
 def r_matrix_to_df(x) -> pd.DataFrame:
@@ -72,7 +78,7 @@ def named_numeric_to_series(x) -> pd.Series:
     return pd.Series(values, index=pd.Index(names), dtype=float)
 
 
-# LOAD THE VARIABLES USED BY THE R ADNI BOOTSTRAPS
+# Load the variables used by the R ADNI bootstraps ------------------------------------------------
 
 if not ANALYSIS_VARS_FILE.exists():
     raise FileNotFoundError(f"Missing analysis variables: {ANALYSIS_VARS_FILE}")
@@ -106,7 +112,7 @@ settings = pm.Settings(
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# FITTING AND SCORING
+# Fitting and scoring -----------------------------------------------------------------------------
 
 # k-means seeds follow the R pipeline: 100 + boot for diagnosis, 200 + boot for missingness
 METRICS = [
@@ -156,7 +162,7 @@ def failure_result(model, style, boot, error_message, attempted=1):
     return row
 
 
-# BOOTSTRAP SAMPLE (SEED 100 + BOOT_ID, R SAMPLER)
+# Bootstrap sample (seed 100 + BOOT_ID, R sampler) ------------------------------------------------
 
 ids_all = X_stand.index.astype(str).to_numpy()
 sampling_seed = BOOTSTRAP_SEED + BOOT_ID
@@ -176,7 +182,7 @@ mmse_b = bootstrap_series(mmse_vec)
 is_cc = np.isin(sampled_ids, common_ids.to_numpy())
 
 
-# NA: FIT THE INCOMPLETE MATRIX
+# NA: fit the incomplete matrix -------------------------------------------------------------------
 
 rows = []
 for model in MODELS:
@@ -197,7 +203,7 @@ for model in MODELS:
         rows.append(row)
 
 
-# CC_SF: COMPLETE CASES, SIS SCREENING WITHIN THE REPLICATE
+# CC_SF: complete cases, SIS screening within the replicate ---------------------------------------
 
 X_cc = X_b.loc[is_cc].copy()
 X_cc = X_cc.dropna(axis=1, how="any")
@@ -225,7 +231,7 @@ except Exception as exc:
         rows.append(failure_result(model, "CC_SF", BOOT_ID, f"SIS failed: {exc}", attempted=1))
 
 
-# MI_SF: SIS PER IMPUTATION WITH A SELECTION-FREQUENCY THRESHOLD
+# MI_SF: SIS per imputation with a selection-frequency threshold ----------------------------------
 
 imp_list_b = []
 for Xi in imp_list:
@@ -290,7 +296,7 @@ except Exception as exc:
         ))
 
 
-# SAVE
+# Save this replicate's results ---------------------------------------------------------------------------------------------
 
 result_df = pd.DataFrame(rows)
 column_order = [

@@ -1,13 +1,17 @@
 #!/usr/bin/env Rscript
-# Semi-synthetic modality-loss experiment for ADNI and TCGA
+# Semi-synthetic modality-loss experiment for ADNI and TCGA (the R methods).
 #
-# Complete-case data are treated as the truth. One modality is removed for a random subset of
-# patients under MCAR, MAR, or MNAR, the data are imputed with missForest, and each method's
-# latent space is compared with its fit on the complete data
+# The idea: start from the complete cases, where every modality is observed, and fit each method
+# once to get its reference ("ground truth") representation. Then remove one modality for a random
+# subset of patients under MCAR, MAR, or MNAR, fill the gap with missForest, refit the method, and
+# measure how far the refitted representation has moved from the reference.
+#
+# Launched through run_recovery_benchmark.R by run_benchmark.py (adni-semisynthetic and
+# tcga-semisynthetic). Outputs go to SEMISYNTH_OUT_DIR (ground_truth/, tasks/, combined/).
 #
 # Design (fixed for the manuscript): 600 tasks = 3 mechanisms x 2 target rates (20%, 70%) x
-# 100 repetitions; 3 latent factors; mechanism strength beta = 2; missForest ntree = 100 and
-# maxiter = 10. Every task drops each modality of each dataset in turn
+# 100 repetitions; 3 latent factors; mechanism strength beta = 2; missForest with ntree = 100 and
+# maxiter = 10. Within each task, every modality of every dataset is removed in turn.
 #
 # Task mapping:
 #     1-100 MCAR 20%    101-200 MAR 20%    201-300 MNAR 20%
@@ -18,12 +22,12 @@
 #   run           Run task SEMISYNTH_TASK_ID (1-600)
 #   combine       Combine completed task outputs
 #
-# run_mofa_cmf_recovery.py sources this file up to its final marker line to reuse the same
-# data preparation, missingness generation, and metrics for MOFA and CMF
+# run_mofa_cmf_recovery.py sources this file only up to the entry-point marker line at the bottom,
+# so that MOFA and CMF use exactly the same data preparation, missingness masks, and metrics.
 
 options(stringsAsFactors = FALSE, warn = 1)
 
-# SETTINGS
+# Settings ----------------------------------------------------------------------------------------
 
 PROJECT_ROOT <- Sys.getenv("PROJECT_ROOT", unset = Sys.getenv("CLEAN_ROOT"))
 PROJECT_DIR <- Sys.getenv("BENCH_WORK_DIR")
@@ -42,7 +46,7 @@ SEMISYNTH_METHODS <- Sys.getenv(
   )
 )
 
-# Design settings
+# Design settings (the defaults are the manuscript design; run_benchmark.py does not change them)
 SEMISYNTH_REPETITIONS <- as.integer(Sys.getenv("SEMISYNTH_REPETITIONS", unset = "100"))
 SEMISYNTH_N_FACTORS <- as.integer(Sys.getenv("SEMISYNTH_N_FACTORS", unset = "3"))
 SEMISYNTH_BETA <- as.numeric(Sys.getenv("SEMISYNTH_BETA", unset = "2"))
@@ -63,8 +67,9 @@ for (directory in output_dirs) {
   dir.create(directory, recursive = TRUE, showWarnings = FALSE)
 }
 
-# VALIDATION AND GENERAL HELPERS
+# Validation and general helpers ------------------------------------------------------------------
 
+# Return y when x is NULL, otherwise x
 `%||%` <- function(x, y) {
   if (is.null(x)) y else x
 }
@@ -136,7 +141,7 @@ safe_sd <- function(x) {
   if (is.finite(value)) value else NA_real_
 }
 
-# DATA SETUP
+# Data setup --------------------------------------------------------------------------------------
 
 source_dataset_setup <- function(dataset) {
   load_dataset(dataset, observed = FALSE)
@@ -212,7 +217,7 @@ prepare_dataset <- function(dataset) {
   )
 }
 
-# MISSINGNESS GENERATION
+# Missingness generation --------------------------------------------------------------------------
 
 # Remove block_cols for a random subset of patients. P(missing) = plogis(alpha + beta * s),
 # where s is 0 (MCAR), a standardized score from the observed modalities (MAR), or from the
@@ -310,7 +315,7 @@ make_mnar_score <- function(X, layer_vec, dropped_modality) {
   score
 }
 
-# RECOVERY METRICS
+# Recovery metrics --------------------------------------------------------------------------------
 
 # Compare reference (Z0, W0) and recovered (Z1, W1) fits: RV coefficient and
 # Gromov-Wasserstein distance between latent spaces; when loadings exist, agreement of the
@@ -403,7 +408,7 @@ latent_metrics <- function(Z0, Z1, W0 = NULL, W1 = NULL, block = NULL, gw = TRUE
   output
 }
 
-# MODEL FITTING
+# Model fitting -----------------------------------------------------------------------------------
 
 fit_latent <- function(setup, model, X, seed, run_id, style) {
   started <- proc.time()[["elapsed"]]
@@ -471,7 +476,7 @@ compare_fit <- function(baseline, fitted, layer_vec) {
   )
 }
 
-# GROUND-TRUTH MODE
+# Ground-truth mode -------------------------------------------------------------------------------
 
 # Fit every method on the complete-case truth; method i uses seed 10000 + i
 build_ground_truth <- function() {
@@ -547,7 +552,7 @@ build_ground_truth <- function() {
   invisible(ground_truth)
 }
 
-# TASK MODE
+# Task mode ---------------------------------------------------------------------------------------
 
 condition_table <- data.frame(
   condition_id = 1:6, mechanism = c("MCAR", "MAR", "MNAR", "MCAR", "MAR", "MNAR"),
@@ -829,7 +834,7 @@ run_task <- function(task_id) {
   invisible(results)
 }
 
-# COMBINE MODE
+# Combine mode ------------------------------------------------------------------------------------
 
 combine_tasks <- function() {
   files <- list.files(TASK_DIR, pattern = "^task_[0-9]{4}_results\\.rds$", full.names = TRUE)
@@ -874,5 +879,6 @@ combine_tasks <- function() {
   invisible(results)
 }
 
-# Everything above this line is also sourced by run_mofa_cmf_recovery.py
+# Everything above the next line is also sourced by run_mofa_cmf_recovery.py, which searches for
+# the exact text of that line. Do not rename or move it, and do not repeat it elsewhere.
 # ENTRY POINT

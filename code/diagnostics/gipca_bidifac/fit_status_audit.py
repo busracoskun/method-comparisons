@@ -3,7 +3,8 @@
 Read-only: checks that each method has exactly one record per replicate (1-1000), that the
 chunk files agree with the combined table, and summarizes failure messages, timings, and their
 association with the bootstrap input checks. Public outputs contain aggregate counts only, never
-subject identifiers. See README.md for inputs.
+subject identifiers. Needs BENCH_ARCHIVE_DIR, the private original analysis folder; see
+README.md in this folder.
 """
 
 import os

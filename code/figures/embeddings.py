@@ -1,7 +1,8 @@
-"""Figures 5, 8, S5, S8, and S9: patient-level UMAP embeddings.
+"""Figures 5, 8, S5, S8, and S9: UMAP plots of patient-level latent representations.
 
-These need the authorized private coordinate archive (see docs/reproducibility.md); the
-coordinates are only read and plotted, never exported.
+Called by render_figures.py when --coordinate-archive is given. These figures need the
+authorized private coordinate archive described in docs/reproducibility.md ("UMAP inputs"); the
+coordinates are only read and plotted here, never written out.
 """
 
 import numpy as np
@@ -123,9 +124,8 @@ def observed(path, project, supplemental=False):
                 ax = fig.add_subplot(grid[i * height + j, k])
                 draw(ax, q, q, field)
                 plots.append(ax)
-                ax.set_title(
-                    f"{ds} · {METHODS[model]} · {strategy}" if k == 0 else "Availability", pad=6
-                )
+                # Both panels of a pair name the fit, and the second line says what the colors show
+                ax.set_title(f"{ds}: {METHODS[model]} ({strategy})\nColored by {field}", pad=6)
 
         # Legends for this dataset
         all_data = pd.concat(groups)

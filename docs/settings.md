@@ -1,66 +1,71 @@
 # Settings
 
-`config/default.json` contains the public defaults used by `run_benchmark.py`
+`run_benchmark.py` reads its settings in layers, each overriding the one before:
 
-## Current defaults
+1. `config/default.json`: the defaults, tracked in Git.
+2. `config/host.local.json`: your machine-specific values, if the file exists (create it from `config/host.example.json`; Git ignores it).
+3. A JSON file given with `--config`, if any.
+4. Command-line options, which apply to that run only.
 
-| Setting | Current value | Change when |
-|---|---:|---|
-| `adni_input_dir` | `data/adni` | ADNI inputs are stored elsewhere |
-| `tcga_input_dir` | `data/tcga` | TCGA inputs are stored elsewhere |
-| `cache_input_dir` | `data/cache` | cached private inputs are stored elsewhere |
-| `output_dir` | `private_outputs` | outputs should use another project-local folder |
-| `rscript` | `Rscript` | a specific R executable is required |
-| `python` | `python` | a specific Python executable is required |
-| `bootstrap_count` | `10` | a different number of observed-data bootstraps is needed |
-| `bootstrap_start` | `1` | resuming at another bootstrap index |
-| `cores` | `1` | more local compute is available |
-| `save_models` | `false` | fitted model objects should be retained |
-| `repetitions` | `100` | fixed manuscript design — do not change for reproduction |
-| `r_home` | `null` | R cannot find its installation |
-| `r_library` | `null` | packages use a private R library |
-| `library_paths` | `[]` | additional shared libraries are required |
+## Configuration values
 
-`observed_methods` and `semisynthetic_methods` list the methods run by default
+| Setting | Default | Change it when |
+|---|---|---|
+| `adni_input_dir` | `data/adni` | The ADNI input files are stored elsewhere |
+| `tcga_input_dir` | `data/tcga` | The TCGA input files are stored elsewhere |
+| `cache_input_dir` | `data/cache` | Cached private inputs are stored elsewhere |
+| `output_dir` | `private_outputs` | Outputs should go to another folder inside the repository |
+| `rscript` | `Rscript` | A specific R executable is needed |
+| `python` | `python` | A specific Python executable is needed |
+| `bootstrap_count` | `10` | A different number of observed-data bootstrap replicates is wanted (the manuscript used 1,000) |
+| `bootstrap_start` | `1` | Continuing from a later replicate, for example to split the 1,000 replicates into chunks |
+| `cores` | `1` | More processor cores are available |
+| `save_models` | `false` | The fitted model objects should be kept (they are patient-level, so they stay in the output folder) |
+| `repetitions` | `100` | Do not change: this is part of the fixed semi-synthetic design |
+| `r_home` | `null` | Python (rpy2) cannot find the R installation |
+| `r_library` | `null` | The R packages are in a private library |
+| `library_paths` | `[]` | Extra shared-library folders are needed at run time |
+| `observed_methods`, `semisynthetic_methods` | all methods | Only some methods should run by default |
 
-Method order is preserved because it can affect the original random-number streams
+The order of the method lists matters: methods share random-number streams within a run, so changing the order can change the results of the original runs.
 
-## What users can change
+## Command-line options
 
-For one run, use command-line options
+```bash
+python run_benchmark.py <pipeline> [options]
+```
+
+| Option | Meaning |
+|---|---|
+| `pipeline` | `adni-observed`, `tcga-observed`, `adni-semisynthetic`, or `tcga-semisynthetic` |
+| `--mode` | The stage to run (see below) |
+| `--methods` | A comma-separated subset of methods, for example `mofa,cmf` |
+| `--engine` | `all` (default), `r` (R methods only), or `python` (MOFA and CMF only) |
+| `--count`, `--start` | Number of bootstrap replicates and the first replicate number |
+| `--task` | Semi-synthetic task number, 1-600 |
+| `--output` | Output folder for this run (must be inside the repository) |
+| `--config` | An extra JSON file of settings, applied on top of the two configuration files |
+| `--check` | Check the settings and input files, then stop without fitting anything |
+| `--tcga-intnmf-repair` | Use the seed setting of the separate TCGA intNMF rerun; only valid with `tcga-semisynthetic --methods intnmf` |
+
+### Modes
+
+| Pipeline | Mode | What it does |
+|---|---|---|
+| observed | `bootstrap` (default) | Fits every method on bootstrap replicates `start` to `start + count - 1` |
+| observed | `full` | Fits every method once on the whole cohort |
+| observed | `prepare` | Only builds and caches the NA, CC_SF, and MI_SF inputs |
+| `adni-observed` | `rescore` | Re-scores saved full-cohort ADNI fits without refitting |
+| semi-synthetic | `ground_truth` | Fits the reference models on the complete data; run this first |
+| semi-synthetic | `run` (default) | Runs one task, given with `--task` |
+| semi-synthetic | `combine` | Combines the finished tasks into one results table |
+
+Example:
 
 ```bash
 python run_benchmark.py adni-observed --methods mofa,cmf --count 5 --start 1 --output private_outputs/test
 ```
 
-Available run options
+## Constants inside the scripts
 
-| Option | Purpose |
-|---|---|
-| `pipeline` | choose ADNI or TCGA and observed or semi-synthetic analysis |
-| `--config` | load a JSON file that overrides public defaults |
-| `--methods` | run a comma-separated method subset |
-| `--engine` | run all methods, R methods, or Python methods |
-| `--mode` | select a valid stage for the chosen pipeline |
-| `--count` | override the observed-data bootstrap count |
-| `--start` | override the first bootstrap index |
-| `--task` | select semi-synthetic task `1..600` |
-| `--output` | select a project-local output folder |
-| `--check` | validate settings and inputs without fitting |
-
-Use `config/host.local.json` for machine-specific paths and executables
-
-The file is Git-ignored and overrides `config/default.json` automatically
-
-```json
-{
-  "adni_input_dir": "/authorized/path/to/adni",
-  "tcga_input_dir": "/authorized/path/to/tcga",
-  "cores": 4,
-  "python": "python3"
-}
-```
-
-Do not edit constants inside the analysis scripts for an ordinary run
-
-Those values preserve the manuscript analysis unless a nearby comment explicitly identifies them as user settings
+Values written inside the analysis scripts (number of factors, SIS thresholds, missForest settings, seeds, the missingness rates) reproduce the manuscript design and are not run settings. Leave them unchanged unless you intend to run a different analysis.

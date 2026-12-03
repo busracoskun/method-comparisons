@@ -1,4 +1,18 @@
-"""Render all aggregate figures directly from the frozen manuscript tables."""
+"""Plotting functions for every figure drawn from summary tables (all except the UMAP figures).
+
+Each public function draws one figure from a table in results/ and saves it as PNG and PDF:
+
+    missingness()      Figure 2   modality availability by diagnosis group
+    clinical()         Figure S2  adjusted Rand index (Figures 3-4 use observed_figures.py)
+    recovery()         Figures 6 and 7   semi-synthetic recovery heatmaps
+    runtime()          Figure 9 (observed data) and Figure S4 (semi-synthetic)
+    reliability()      Figure S3  fitting reliability
+    feature()          Figure S6  feature-level recovery
+    patient_feature()  Figure S7  patient-level versus feature-level recovery
+    sensitivity()      Figure S10 intNMF sensitivity analysis
+
+Called by render_figures.py; the shared colors, markers, and sizes are in figure_style.py.
+"""
 
 import numpy as np
 import pandas as pd
@@ -24,6 +38,7 @@ from figure_style import (
     save,
 )
 
+# Datasets, target missingness rates, and the letters that mark missing fits in the figures
 DATASETS = list(MODS)
 RATES = [0.2, 0.7]
 STATUS = {"unsupported": "U", "not attempted": "–", "attempted but failed": "F"}
@@ -147,7 +162,7 @@ def clinical(d, reference, path, by_strategy=False, reliability=None):
                 else "Diagnosis" if ds == "ADNI" else "Disease group"
             )
         )
-        ax.set_title(f"{ds} · {text}", pad=8)
+        ax.set_title(f"{ds}: {text}", pad=8)
         panel(ax, chr(65 + idx))
         strategies = list(STRATEGY)
         blocked = metric == last or (not ari and ds == "TCGA" and metric == first)
@@ -242,7 +257,7 @@ def clinical_facets(d, reference, path, order, methods, bounds):
             if j == 0:
                 panel(ax, chr(65 + i))
             if j == 1:
-                ax.set_title(f"{ds} · {text}", pad=6)
+                ax.set_title(f"{ds}: {text}", pad=6)
             if metric == "rand_miss" and strategy != "CC_SF":
                 ax.axvline(reference.loc[ds], color=".35", lw=0.7, ls="--")
 
@@ -426,7 +441,7 @@ def feature(d, path):
             panel(ax, chr(65 + row * 2 + col))
 
         axes[row, 0].text(
-            0, 1.13, f"{ds} · {METRICS[metric]}", transform=axes[row, 0].transAxes, fontsize=8.5
+            0, 1.13, f"{ds}: {METRICS[metric]}", transform=axes[row, 0].transAxes, fontsize=8.5
         )
 
     fig.subplots_adjust(left=0.11, right=0.98, top=0.94, bottom=0.037, hspace=0.43, wspace=0.09)
@@ -514,7 +529,7 @@ def patient_feature(d, path):
                     alpha=0.78, edgecolors="white", linewidths=0.25
                 )
 
-            ax.set(xlim=(-0.02, 1.02), ylim=(-0.02, 1.02), title=f"{ds} · {rate:.0%}")
+            ax.set(xlim=(-0.02, 1.02), ylim=(-0.02, 1.02), title=f"{ds}, {rate:.0%} missing")
             panel(ax, chr(65 + i * 2 + j))
             if j == 0:
                 ax.set_ylabel("Top-50 Jaccard overlap")
@@ -555,11 +570,12 @@ def sensitivity(d, path):
                     k * 2 + 0.5, 1.02, mech, transform=ax.get_xaxis_transform(), ha="center",
                     fontsize=6
                 )
-            ax.set_title(f"{ds} · {METRICS[m]}", y=1.11, fontsize=8)
+            ax.set_title(f"{ds}: {METRICS[m]}", y=1.11, fontsize=8)
             panel(ax, chr(65 + i * 2 + j))
 
     fig.text(
-        0.5, 0.983, "intNMF · native nonnegative preprocessing", ha="center", va="top", fontsize=9
+        0.5, 0.983, "intNMF with native nonnegative preprocessing", ha="center", va="top",
+        fontsize=9
     )
     fig.subplots_adjust(left=0.165, right=0.98, bottom=0.03, top=0.90, wspace=0.43, hspace=0.58)
     save(fig, path)
@@ -630,7 +646,8 @@ def runtime(d, path, observed=False):
 
             # Axes and ticks
             method_axis(ax, methods, j == 0)
-            ax.set(xscale="log", xlim=limits, title=ds if observed else f"{ds} · {keys[j]:.0%}")
+            title = ds if observed else f"{ds}, {keys[j]:.0%} missing"
+            ax.set(xscale="log", xlim=limits, title=title)
             tick_powers = np.arange(round(np.log10(limits[0])), round(np.log10(limits[1])) + 1, 2)
             ax.set_xticks(10.0**tick_powers)
             ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:g}"))

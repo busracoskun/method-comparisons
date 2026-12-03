@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Select the tICA MCAR repetition shown in Figure 8 for each dataset and dropped modality.
+"""Choose which tICA MCAR repetition Figure 8 shows, for each dataset and removed modality.
 
-The same repetition is used at both rates: the one whose RV ranks are closest to the median
-(sum of absolute percentile-rank distances). Selection uses only the numerical results, before
-any embedding is inspected. The generated combined selection is written under ``build/`` and
-does not replace the published per-modality selection records under ``results/``.
+Runs on the saved results alone. The same repetition is used at both missingness rates: the one
+whose RV values are closest to the median across repetitions (smallest summed distance in
+percentile rank). The choice uses only the numerical results, so it is made before any UMAP is
+looked at. The combined selection is written under build/; the published per-modality selection
+files in results/semi_synthetic/ are not changed.
 """
 
 import argparse
@@ -73,7 +74,7 @@ def main():
             if pivoted.empty:
                 parser.error(f"No complete tICA MCAR repetitions for {dataset} {modality}")
 
-            # Preserve the historical rank-distance criterion and stable tie ordering exactly.
+            # Same rank-distance rule and tie-breaking order as the original selection.
             score = (pivoted.rank(pct=True) - 0.5).abs().sum(axis=1)
             repetition = score.sort_values(kind="stable").index[0]
             selected = group[group.repetition == repetition].copy()

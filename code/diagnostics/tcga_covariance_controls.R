@@ -1,7 +1,12 @@
-# Covariance controls for the GPCCA failures (usage: <prepared_root>): for the full-cohort CC_SF
-# input and bootstrap replicates 1, 7, and 72, compare the rank, eigenvalues, and Matrix::solve
-# of each per-view covariance as is, after removing duplicated features, and with a diagonal
-# ridge. Bootstrap inputs come from tcga_screening.R's screening replay
+# Control checks for the GPCCA failures. For the full-cohort CC_SF input and bootstrap replicates
+# 1, 7, and 72, each modality's covariance matrix is examined three ways (as it is, after removing
+# duplicated features, and with a small diagonal ridge): rank, eigenvalues, and whether
+# Matrix::solve can invert it.
+#
+# Usage:  Rscript code/diagnostics/tcga_covariance_controls.R <prepared_root>
+# Needs:  prepared TCGA variables under <prepared_root>/tcga/variables/ and the screening replay
+#         written by tcga_screening.R
+# Output: DIAGNOSTIC_OUTPUT_DIR (default private_outputs/diagnostics/gpcca/)
 
 # Paths and prepared variables
 args <- commandArgs(trailingOnly = TRUE)

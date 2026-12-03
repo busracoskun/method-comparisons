@@ -1,5 +1,8 @@
-# Trace aliased lm() fits inside GIPCA on ADNI bootstrap replicates 3 and 865. Only ranks and
-# iteration numbers are printed. See README.md
+# Trace the regressions inside GIPCA that have too few distinct observations to estimate every
+# coefficient (aliased lm() fits), on ADNI bootstrap replicates 3 and 865. Only ranks and
+# iteration numbers are printed, never data values.
+#
+# Needs:  BENCH_ARCHIVE_DIR, the private original analysis folder. See README.md in this folder.
 
 diag_out <- Sys.getenv("DIAGNOSTIC_OUTPUT_DIR", "private_outputs/diagnostics/gipca_bidifac")
 for (part in c("private", "public")) {

@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Download documented external method sources into an ignored directory; no fitting."""
+"""List or download the external source files needed by GIPCA and BIDIFAC.
+
+These two methods are not installable packages, so their R source files are fetched from fixed
+GitHub commits listed in config/external_sources.json. Without --download, the sources are only
+listed. With --download, each file is saved under external_sources/ (ignored by Git) after its
+SHA-256 checksum has been verified.
+"""
 
 from pathlib import Path
 import argparse
@@ -18,12 +24,13 @@ def main():
     )
     a = p.parse_args()
 
-    # List the sources, or download and verify them against their checksums
+    # Without --download, only print what would be fetched
     entries = json.loads((ROOT / "config/external_sources.json").read_text())
     if not a.download:
         for e in entries:
             print(e["method"], e["url"], e["sha256"])
         return
+    # Download each file, verify its checksum, and never overwrite a different local copy
     for e in entries:
         data = urllib.request.urlopen(e["url"], timeout=60).read()
         if hashlib.sha256(data).hexdigest() != e["sha256"]:

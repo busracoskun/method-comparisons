@@ -1,42 +1,51 @@
 # Results guide
 
-Main figures are numbered 2–9 and supplementary figures are numbered S2–S10. File hashes and legacy PDF page numbers are recorded in [figure provenance](figure_provenance.csv).
+This guide goes from the manuscript to the repository: for each figure and each group of numbers in the text, it names the saved file and the script behind it. To go the other way, from a file to what it contains, see [results/README.md](../results/README.md).
 
 ## Figures
 
-Run `python code/figures/render_figures.py --figure <number>` from the repository root. The plotting modules and their frozen inputs are listed below. Figures marked UMAP also require the [authorized coordinate archive](reproducibility.md#umap-inputs).
+Main figures are numbered 2-9 and supplementary figures S2-S10 (Figures 1 and S1 are conceptual diagrams and have no data). Redraw any of them from the repository root with `python code/figures/render_figures.py --figure <number>`. The UMAP figures (5, 8, S5, S8, S9) also need the [private coordinate archive](reproducibility.md#umap-inputs). File checksums are in [figure_provenance.csv](figure_provenance.csv).
 
 | Figure | Plot | Plotting module | Saved results |
 |---|---|---|---|
-| 2 | [Observed modality missingness](../figures/main/figure_02_observed_modality_missingness.png) | [aggregate.py](../code/figures/aggregate.py) | [missingness_by_group.csv](../results/observed_data/missingness_by_group.csv) |
-| 3 | [ADNI clinical alignment](../figures/main/figure_03_adni_clinical_alignment.png) | [observed_figures.py](../code/figures/observed_figures.py) | [clinical_alignment_plotted_summary.csv](../results/observed_data/clinical_alignment_plotted_summary.csv), [clinical_alignment_bootstrap_summary.csv](../results/observed_data/clinical_alignment_bootstrap_summary.csv), [diagnosis_missingness_references.csv](../results/observed_data/diagnosis_missingness_references.csv) |
-| 4 | [TCGA clinical alignment](../figures/main/figure_04_tcga_clinical_alignment.png) | [observed_figures.py](../code/figures/observed_figures.py) | [clinical_alignment_plotted_summary.csv](../results/observed_data/clinical_alignment_plotted_summary.csv), [clinical_alignment_bootstrap_summary.csv](../results/observed_data/clinical_alignment_bootstrap_summary.csv), [diagnosis_missingness_references.csv](../results/observed_data/diagnosis_missingness_references.csv) |
-| 5 | [Observed-data UMAPs](../figures/main/figure_05_observed_umap.png) | [embeddings.py](../code/figures/embeddings.py) | [observed_umap_fit_summary.csv](../results/observed_data/observed_umap_fit_summary.csv) and authorized UMAP inputs |
-| 6 | [ADNI semi-synthetic recovery](../figures/main/figure_06_adni_semi_synthetic_recovery.png) | [aggregate.py](../code/figures/aggregate.py) | [recovery_full_metric_summary.csv](../results/semi_synthetic/recovery_full_metric_summary.csv) |
-| 7 | [TCGA semi-synthetic recovery](../figures/main/figure_07_tcga_semi_synthetic_recovery.png) | [aggregate.py](../code/figures/aggregate.py) | [recovery_full_metric_summary.csv](../results/semi_synthetic/recovery_full_metric_summary.csv) |
-| 8 | [tICA recovery UMAPs](../figures/main/figure_08_semi_synthetic_umap.png) | [embeddings.py](../code/figures/embeddings.py) | [adni_gene_tica_umap_selection.csv](../results/semi_synthetic/adni_gene_tica_umap_selection.csv), [adni_meta_tica_umap_selection.csv](../results/semi_synthetic/adni_meta_tica_umap_selection.csv), [tcga_methylation_tica_umap_selection.csv](../results/semi_synthetic/tcga_methylation_tica_umap_selection.csv), [tcga_rppa_tica_umap_selection.csv](../results/semi_synthetic/tcga_rppa_tica_umap_selection.csv) and authorized UMAP inputs |
-| 9 | [Observed-data runtime](../figures/main/figure_09_observed_runtime.png) | [aggregate.py](../code/figures/aggregate.py) | [observed_runtime_summary.csv](../results/diagnostics/observed_runtime_summary.csv) |
-| S2 | [Adjusted Rand index](../figures/supplementary/supp_figure_02_adjusted_rand_index.png) | [aggregate.py](../code/figures/aggregate.py) | [adjusted_rand_plotted_values.csv](../results/observed_data/adjusted_rand_plotted_values.csv), [fitting_reliability_plotted_values.csv](../results/diagnostics/fitting_reliability_plotted_values.csv) |
-| S3 | [Fitting reliability](../figures/supplementary/supp_figure_03_fitting_reliability.png) | [aggregate.py](../code/figures/aggregate.py) | [fitting_reliability_plotted_values.csv](../results/diagnostics/fitting_reliability_plotted_values.csv), [reliability_all_methods_datasets_strategies.csv](../results/diagnostics/reliability_all_methods_datasets_strategies.csv) |
-| S4 | [Semi-synthetic runtime](../figures/supplementary/supp_figure_04_semi_synthetic_runtime.png) | [aggregate.py](../code/figures/aggregate.py) | [semisynthetic_runtime_summary.csv](../results/diagnostics/semisynthetic_runtime_summary.csv) |
-| S5 | [Additional observed-data UMAPs](../figures/supplementary/supp_figure_05_observed_umap.png) | [embeddings.py](../code/figures/embeddings.py) | [diagnosis_distributions.csv](../results/diagnostics/diagnosis_distributions.csv), [full_cohort_metrics_by_saved_fit.csv](../results/observed_data/full_cohort_metrics_by_saved_fit.csv) and authorized UMAP inputs |
-| S6 | [Feature recovery](../figures/supplementary/supp_figure_06_feature_recovery.png) | [aggregate.py](../code/figures/aggregate.py) | [feature_recovery_plotted_values.csv](../results/semi_synthetic/feature_recovery_plotted_values.csv) |
-| S7 | [Patient versus feature recovery](../figures/supplementary/supp_figure_07_patient_feature_recovery.png) | [aggregate.py](../code/figures/aggregate.py) | [patient_feature_recovery_plotted_values.csv](../results/semi_synthetic/patient_feature_recovery_plotted_values.csv) |
-| S8 | [ADNI MCIA/GFA recovery UMAPs](../figures/supplementary/supp_figure_08_adni_recovery_umap.png) | [embeddings.py](../code/figures/embeddings.py) | [mcia_gfa_umap_selection.csv](../results/semi_synthetic/mcia_gfa_umap_selection.csv) and authorized UMAP inputs |
-| S9 | [TCGA MCIA/GFA recovery UMAPs](../figures/supplementary/supp_figure_09_tcga_recovery_umap.png) | [embeddings.py](../code/figures/embeddings.py) | [mcia_gfa_umap_selection.csv](../results/semi_synthetic/mcia_gfa_umap_selection.csv) and authorized UMAP inputs |
-| S10 | [intNMF sensitivity](../figures/supplementary/supp_figure_10_intnmf_sensitivity.png) | [aggregate.py](../code/figures/aggregate.py) | [intnmf_recovery_plotted_values.csv](../results/semi_synthetic/intnmf_recovery_plotted_values.csv), [intnmf_sensitivity_metrics_by_repetition.csv](../results/semi_synthetic/intnmf_sensitivity_metrics_by_repetition.csv) |
+| 2 | [Observed modality missingness](../figures/main/fig2.png) | [aggregate.py](../code/figures/aggregate.py) | [missingness_by_group.csv](../results/observed_data/missingness_by_group.csv) |
+| 3 | [ADNI clinical alignment](../figures/main/fig3.png) | [observed_figures.py](../code/figures/observed_figures.py) | [clinical_alignment_plotted_summary.csv](../results/observed_data/clinical_alignment_plotted_summary.csv), [clinical_alignment_bootstrap_summary.csv](../results/observed_data/clinical_alignment_bootstrap_summary.csv), [diagnosis_missingness_references.csv](../results/observed_data/diagnosis_missingness_references.csv) |
+| 4 | [TCGA clinical alignment](../figures/main/fig4.png) | [observed_figures.py](../code/figures/observed_figures.py) | [clinical_alignment_plotted_summary.csv](../results/observed_data/clinical_alignment_plotted_summary.csv), [clinical_alignment_bootstrap_summary.csv](../results/observed_data/clinical_alignment_bootstrap_summary.csv), [diagnosis_missingness_references.csv](../results/observed_data/diagnosis_missingness_references.csv) |
+| 5 | [Observed-data UMAPs](../figures/main/fig5.png) | [embeddings.py](../code/figures/embeddings.py) | [observed_umap_fit_summary.csv](../results/observed_data/observed_umap_fit_summary.csv) and authorized UMAP inputs |
+| 6 | [ADNI semi-synthetic recovery](../figures/main/fig6.png) | [aggregate.py](../code/figures/aggregate.py) | [recovery_full_metric_summary.csv](../results/semi_synthetic/recovery_full_metric_summary.csv) |
+| 7 | [TCGA semi-synthetic recovery](../figures/main/fig7.png) | [aggregate.py](../code/figures/aggregate.py) | [recovery_full_metric_summary.csv](../results/semi_synthetic/recovery_full_metric_summary.csv) |
+| 8 | [tICA recovery UMAPs](../figures/main/fig8.png) | [embeddings.py](../code/figures/embeddings.py) | [adni_gene_tica_umap_selection.csv](../results/semi_synthetic/adni_gene_tica_umap_selection.csv), [adni_meta_tica_umap_selection.csv](../results/semi_synthetic/adni_meta_tica_umap_selection.csv), [tcga_methylation_tica_umap_selection.csv](../results/semi_synthetic/tcga_methylation_tica_umap_selection.csv), [tcga_rppa_tica_umap_selection.csv](../results/semi_synthetic/tcga_rppa_tica_umap_selection.csv) and authorized UMAP inputs |
+| 9 | [Observed-data runtime](../figures/main/fig9.png) | [aggregate.py](../code/figures/aggregate.py) | [observed_runtime_summary.csv](../results/diagnostics/observed_runtime_summary.csv) |
+| S2 | [Adjusted Rand index](../figures/supplementary/supp2.png) | [aggregate.py](../code/figures/aggregate.py) | [adjusted_rand_plotted_values.csv](../results/observed_data/adjusted_rand_plotted_values.csv), [fitting_reliability_plotted_values.csv](../results/diagnostics/fitting_reliability_plotted_values.csv) |
+| S3 | [Fitting reliability](../figures/supplementary/supp3.png) | [aggregate.py](../code/figures/aggregate.py) | [fitting_reliability_plotted_values.csv](../results/diagnostics/fitting_reliability_plotted_values.csv), [reliability_all_methods_datasets_strategies.csv](../results/diagnostics/reliability_all_methods_datasets_strategies.csv) |
+| S4 | [Semi-synthetic runtime](../figures/supplementary/supp4.png) | [aggregate.py](../code/figures/aggregate.py) | [semisynthetic_runtime_summary.csv](../results/diagnostics/semisynthetic_runtime_summary.csv) |
+| S5 | [Additional observed-data UMAPs](../figures/supplementary/supp5.png) | [embeddings.py](../code/figures/embeddings.py) | [diagnosis_distributions.csv](../results/diagnostics/diagnosis_distributions.csv), [full_cohort_metrics_by_saved_fit.csv](../results/observed_data/full_cohort_metrics_by_saved_fit.csv) and authorized UMAP inputs |
+| S6 | [Feature recovery](../figures/supplementary/supp6.png) | [aggregate.py](../code/figures/aggregate.py) | [feature_recovery_plotted_values.csv](../results/semi_synthetic/feature_recovery_plotted_values.csv) |
+| S7 | [Patient versus feature recovery](../figures/supplementary/supp7.png) | [aggregate.py](../code/figures/aggregate.py) | [patient_feature_recovery_plotted_values.csv](../results/semi_synthetic/patient_feature_recovery_plotted_values.csv) |
+| S8 | [ADNI MCIA/GFA recovery UMAPs](../figures/supplementary/supp8.png) | [embeddings.py](../code/figures/embeddings.py) | [mcia_gfa_umap_selection.csv](../results/semi_synthetic/mcia_gfa_umap_selection.csv) and authorized UMAP inputs |
+| S9 | [TCGA MCIA/GFA recovery UMAPs](../figures/supplementary/supp9.png) | [embeddings.py](../code/figures/embeddings.py) | [mcia_gfa_umap_selection.csv](../results/semi_synthetic/mcia_gfa_umap_selection.csv) and authorized UMAP inputs |
+| S10 | [intNMF sensitivity](../figures/supplementary/supp10.png) | [aggregate.py](../code/figures/aggregate.py) | [intnmf_recovery_plotted_values.csv](../results/semi_synthetic/intnmf_recovery_plotted_values.csv), [intnmf_sensitivity_metrics_by_repetition.csv](../results/semi_synthetic/intnmf_sensitivity_metrics_by_repetition.csv) |
 
-## Tables
+## Table 1
 
-[Table 1 method configurations](method_configurations.csv) links the 20 methods to the code in [code/methods](../code/methods/) and the [default configuration](../config/default.json).
+[method_configurations.csv](method_configurations.csv) lists the 20 methods with their language, whether they can fit incomplete data, and where their settings are in [code/methods/](../code/methods/).
 
-## Runtime status annotations
+## Letters in Figure 9
 
-Figure 9 uses `U` for an unsupported direct-NA strategy, `–` when no attempt was recorded in the saved workflow, `F` when attempts were recorded but none fit successfully, and `M` when successful fits exist but their runtime measurements are unavailable. The TCGA MOFA and CMF records fall in the last category: all 1,000 records per strategy are marked successful, but every `elapsed_seconds` field is empty, so no runtime distribution can be recovered without rerunning models.
+Some cells of Figure 9 show a letter instead of a run time:
 
-## Numerical results in the text
+| Letter | Meaning |
+|---|---|
+| `U` | Unsupported: the method cannot fit incomplete data, so the NA strategy was not run |
+| `–` | No attempt was recorded in the saved results |
+| `F` | Attempts were recorded, but none succeeded |
+| `M` | Fits succeeded, but their run times were not recorded |
 
-The narrative recovery means pool finite values over successful repetitions. Figure S6 gives each mechanism equal weight within a plotted cell. The pooled table includes the finite count and grouping keys for each estimate.
+The TCGA MOFA and CMF records are in the last group: all 1,000 records per strategy succeeded, but their `elapsed_seconds` field is empty, so their run times cannot be recovered without refitting.
+
+## Numbers in the text
+
+Recovery means quoted in the text pool the finite values of all successful repetitions. Figure S6 instead gives each mechanism equal weight within a cell, so its values can differ slightly from pooled means. The pooled table records the number of values behind each estimate.
 
 | Finding | Saved result and calculation |
 |---|---|
@@ -49,4 +58,4 @@ The narrative recovery means pool finite values over successful repetitions. Fig
 | Main recovery, mechanism comparisons, and rate contrasts | [recovery_metric_summary.csv](../results/semi_synthetic/recovery_metric_summary.csv), [recovery_metrics_by_repetition.csv](../results/semi_synthetic/recovery_metrics_by_repetition.csv), [pooled_recovery_summary.csv](../results/diagnostics/pooled_recovery_summary.csv), [recovery_by_mechanism.csv](../results/diagnostics/recovery_by_mechanism.csv), [feature_recovery_20_vs_70.csv](../results/diagnostics/feature_recovery_20_vs_70.csv), [feature_recovery_summary.py](../code/diagnostics/feature_recovery_summary.py) |
 | Run-time distributions | [observed_runtime_summary.csv](../results/diagnostics/observed_runtime_summary.csv), [semisynthetic_runtime_summary.csv](../results/diagnostics/semisynthetic_runtime_summary.csv), [semisynthetic_runtime_by_mechanism.csv](../results/diagnostics/semisynthetic_runtime_by_mechanism.csv), [runtime_summary.py](../code/diagnostics/runtime_summary.py) |
 
-CSV checksums and upstream labels are listed in [result provenance](result_provenance.csv).
+The origin and checksum of every file in `results/` are listed in [result_provenance.csv](result_provenance.csv).

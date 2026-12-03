@@ -1,7 +1,11 @@
 #!/usr/bin/env Rscript
-# Export latent scores and seeded UMAPs of saved observed-data full-cohort fits for the
-# observed-data UMAP figures (usage: [archive_root]; writes under <archive_root>/figures_revised)
-# Reads saved fits only
+# Export the latent scores of the saved observed-data full-cohort fits, together with a seeded
+# UMAP of each, for the observed-data UMAP figure (Figure 5). No model is refitted.
+#
+# Usage:  Rscript export_latents.R [original_analysis_folder]
+# Needs:  the private original analysis folder (saved fits and variables/); writes to
+#         <original_analysis_folder>/figures_revised/
+
 # Paths and packages
 args <- commandArgs(trailingOnly = TRUE)
 root <- if (length(args)) normalizePath(args[1]) else normalizePath(".")

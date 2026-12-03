@@ -1,5 +1,7 @@
-# Column rank of each centered complete-case block in representative bootstrap samples
-# (no fitting, no feature removal). See README.md
+# Column rank of each centered complete-case modality block in a few representative bootstrap
+# samples. No model is fitted and no feature is removed.
+#
+# Needs:  BENCH_ARCHIVE_DIR, the private original analysis folder. See README.md in this folder.
 
 diag_out <- Sys.getenv("DIAGNOSTIC_OUTPUT_DIR", "private_outputs/diagnostics/gipca_bidifac")
 for (part in c("private", "public")) {

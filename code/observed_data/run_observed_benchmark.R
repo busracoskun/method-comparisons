@@ -1,6 +1,16 @@
-# Run the observed-data benchmark for the R methods with the original method settings
-# OBSERVED_MODE selects "bootstrap" (resampled replicates), "full" (full cohort), or
-# "prepare" (build the cached inputs only)
+# Observed-data analysis for the 18 R methods.
+#
+# Launched by run_benchmark.py (pipelines adni-observed and tcga-observed). Fits every requested
+# method under each of the three strategies (NA, CC_SF, MI_SF) and records how well the latent
+# components align with diagnosis, the continuous clinical outcome, and modality availability.
+#
+# OBSERVED_MODE chooses what to run:
+#   bootstrap  replicates BOOT_START to BOOT_START + B_BOOT - 1 (patients resampled each time)
+#   full       one fit on the whole cohort
+#   prepare    only build and cache the inputs (used before the Python MOFA/CMF scripts)
+#
+# Output: <output>/<dataset>/bootstrap_r/<first>-<last>.csv (bootstrap) or full_r/full.csv,
+# with one row per method, strategy, and replicate.
 
 source(file.path(Sys.getenv("CLEAN_ROOT"), "code", "load_dataset.R"))
 dataset <- Sys.getenv("BENCH_DATASET")
@@ -8,10 +18,10 @@ e <- load_dataset(dataset, observed = TRUE)
 mode <- Sys.getenv("OBSERVED_MODE", "bootstrap")
 if (mode == "prepare") quit(save = "no")
 
-# Methods to run; only some of them accept incomplete inputs
+# Methods to run. Only seven R methods can fit incomplete inputs, so only they run under NA.
 methods <- strsplit(Sys.getenv("R_METHODS"), ",", fixed = TRUE)[[1]]
 na_methods <- intersect(methods, c("rgcca", "gpcca", "block_pls", "gipca", "bsf", "nemo", "bidifac"))
-# CIA and O2PLS support two blocks only
+# CIA and O2PLS accept exactly two modalities, so they are skipped for three-modality TCGA
 if (dataset == "tcga" && length(unique(e$layer_vec)) > 2) {
   methods <- setdiff(methods, c("cia", "o2pls"))
 }
@@ -24,13 +34,14 @@ save_models <- Sys.getenv("SAVE_BOOT_MODELS") == "1"
 out <- file.path(Sys.getenv("BENCH_WORK_DIR"), if (mode == "full") "full_r" else "bootstrap_r")
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 
-# Fit each strategy
+# Fit every method under each strategy ------------------------------------------------------------
 rows <- list()
 for (style in c("NA", "CC_SF", "MI_SF")) {
   selected <- if (style == "NA") na_methods else methods
   if (!length(selected)) next
   if (mode == "bootstrap") {
-    # Methods that accept NA inputs and those that do not are run as separate groups
+    # Under CC_SF and MI_SF, the methods that can and cannot fit incomplete inputs are run as two
+    # separate groups, as in the original analysis (this keeps the original random-number streams)
     groups <- if (style == "NA") {
       list(na_methods)
     } else {
@@ -48,7 +59,8 @@ for (style in c("NA", "CC_SF", "MI_SF")) {
       )
     }))
   } else if (mode == "full") {
-    # Historical full-fit initializations were not explicitly seeded here
+    # Full-cohort fits. As in the original analysis, no random seed is set here, so methods with
+    # random initialization can differ slightly from the saved full-cohort results.
     if (style == "NA") {
       result <- e$run_NA(
         e$X_na, e$lv_na, e$diag_labels, e$missingness_label,
@@ -76,7 +88,7 @@ for (style in c("NA", "CC_SF", "MI_SF")) {
   rows[[style]] <- result
 }
 
-# Save the combined results
+# Save the combined results -----------------------------------------------------------------------
 all <- dplyr::bind_rows(rows)
 tag <- if (mode == "full") "full" else sprintf("%04d-%04d", first, first + B - 1L)
 saveRDS(all, file.path(out, paste0(tag, ".rds")))

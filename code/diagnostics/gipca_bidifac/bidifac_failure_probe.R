@@ -1,5 +1,7 @@
-# Trace the SVD calls made by BIDIFAC on TCGA bootstrap replicate 4 to locate the failing call
-# (internal softSVD versus the final score matrix). See README.md for inputs and outputs
+# Trace the SVD calls that BIDIFAC makes on TCGA bootstrap replicate 4, to find which call fails
+# (the internal soft-thresholded SVD or the final score-matrix SVD).
+#
+# Needs:  BENCH_ARCHIVE_DIR, the private original analysis folder. See README.md in this folder.
 
 diag_out <- Sys.getenv("DIAGNOSTIC_OUTPUT_DIR", "private_outputs/diagnostics/gipca_bidifac")
 for (part in c("private", "public")) {

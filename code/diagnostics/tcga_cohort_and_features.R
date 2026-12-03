@@ -1,6 +1,12 @@
-# TCGA modality availability by disease group (from input-file membership) and the number of
-# features per modality retained in saved CC_SF/MI_SF fits and screening reconstructions
-# Reads saved objects only; SIS is never rerun and no model is fit
+# TCGA: modality availability by disease group, and how many features of each modality survived
+# SIS screening in the saved CC_SF and MI_SF fits (this is how RPPA was found to be dropped).
+# Reads saved objects only; SIS is not rerun and no model is fitted.
+#
+# Usage:  Rscript code/diagnostics/tcga_cohort_and_features.R
+# Needs:  the authorized TCGA inputs, prepared TCGA variables from an observed-data run
+#         (run_benchmark.py tcga-observed --mode prepare) under BENCH_PREPARED_DIR (default
+#         private_outputs/), and the saved TCGA fits (TCGA_R_FITS_DIR) and screening replay (SCREENING_REPLAY_DIR)
+# Output: DIAGNOSTIC_OUTPUT_DIR (default private_outputs/diagnostics/tcga_screening/)
 
 # Paths and prepared variables
 prepared <- Sys.getenv("BENCH_PREPARED_DIR", "private_outputs")

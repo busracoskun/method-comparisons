@@ -1,7 +1,10 @@
-# Optional: recreate the MCIA/GFA latent scores for the selected MCAR repetitions behind
-# Figures S8 and S9 (usage: <selection.csv> <cache_dir> <results_dir>; launched by
-# recreate_supplementary_latents.py). Saved reference fits and scenarios are reused when
-# available; the full benchmark is never run
+# Optional: recreate the MCIA and GFA latent scores for the selected MCAR repetitions shown in
+# Figures S8 and S9. Saved reference fits and scenarios are reused when available; the full
+# experiment is never run.
+#
+# Usage:  launched by recreate_supplementary_latents.py with
+#         <selection.csv> <cache_dir> <results_dir>
+# Needs:  the authorized ADNI/TCGA inputs (it loads the data through load_dataset())
 
 args <- commandArgs(trailingOnly = TRUE)
 source(file.path(Sys.getenv("CLEAN_ROOT"), "code/load_dataset.R"))

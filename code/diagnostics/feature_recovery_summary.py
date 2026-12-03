@@ -1,4 +1,10 @@
-"""Recalculate feature-recovery summaries, pooled text results, and S6/S7 checks."""
+"""Recalculate the feature-recovery summaries quoted in the text and check Figures S6 and S7.
+
+Runs on the saved results alone:  python code/diagnostics/feature_recovery_summary.py
+Reads results/semi_synthetic/ and writes to build/feature_recovery/ (outputs must stay in build/).
+The pooled means, mechanism comparisons, and 20% versus 70% contrasts it writes are the
+copies saved in results/diagnostics/.
+"""
 
 from pathlib import Path
 import argparse
@@ -6,7 +12,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-# Output folder (under build/)
+# Output folder, which must be inside build/
 ROOT = Path(__file__).resolve().parents[2]
 PUB = ROOT
 parser = argparse.ArgumentParser()

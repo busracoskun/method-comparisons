@@ -1,11 +1,17 @@
-"""Summarize recorded fitting times for the observed-data bootstraps and semi-synthetic tasks."""
+"""Summarize the recorded fitting times (Figure 9 and Figure S4).
+
+Runs on the saved results alone:  python code/diagnostics/runtime_summary.py
+Reads the per-fit times in results/ and writes median and interquartile range per method and
+strategy (observed data) or per method and condition (semi-synthetic) to build/runtime/. The
+copies used by the figures are in results/diagnostics/.
+"""
 
 from pathlib import Path
 import numpy as np
 import pandas as pd
 import argparse
 
-# Output folder (never inside results/)
+# Output folder; writing inside results/ is refused so the saved tables cannot be overwritten
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "config/default.json").is_file())
 p = argparse.ArgumentParser()
 p.add_argument("--output", type=Path, default=ROOT / "build/runtime")

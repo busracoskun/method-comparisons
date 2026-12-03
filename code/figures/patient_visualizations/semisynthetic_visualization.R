@@ -1,8 +1,13 @@
 #!/usr/bin/env Rscript
-# Reproduce one selected tICA scenario for Figure 8 (usage: <dataset> <modality>; run from the
-# archive root). Function definitions are parsed from the historical analysis scripts, which
-# are never sourced or executed. The refit is Procrustes-aligned to the reference scores and
-# projected onto a seeded reference UMAP
+# Reproduce one selected tICA scenario for Figure 8: refit tICA after removing a modality, align
+# the refit to the reference scores (Procrustes rotation and scaling), and place it on a seeded
+# reference UMAP.
+#
+# Usage:  Rscript semisynthetic_visualization.R <dataset> <modality>
+#         run from inside the original analysis folder
+# Needs:  the private original analysis folder, including the original analysis scripts
+#         (final.R, final_tcga.R, and the semi-synthetic scripts). Only the function definitions
+#         are read from those scripts; the scripts themselves are never run.
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot(length(args) == 2)
 root <- normalizePath(".")
@@ -28,7 +33,7 @@ e <- new.env(parent = .GlobalEnv)
 # Load selected functions without executing source scripts
 assign_functions <- function(path, env) {
   txt <- readLines(path, warn = FALSE)
-  # final.R contains quoted historical blocks marked by triple single quotes
+  # final.R contains old code blocks disabled by enclosing them in triple single quotes
   markers <- which(trimws(txt) == "'''")
   if (length(markers)) {
     for (i in seq(1, length(markers), by = 2)) txt[markers[i]:markers[i + 1]] <- ""

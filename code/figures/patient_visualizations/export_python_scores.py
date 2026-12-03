@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Export TCGA MOFA full-run scores (NA and MI_SF imputation 1) with patient IDs.
+"""Export the TCGA MOFA full-cohort latent scores (NA, and MI_SF imputation 1) with patient IDs.
 
-This helper requires the private patient-level fitted-model artifacts; aggregate result tables
-cannot be substituted. Pass the directory that contains the ``mofa/`` fit subdirectory with
-``--fits-dir``. Generated patient-level CSVs are written under ``private_outputs/``.
+Used to build the TCGA MOFA panels of Figure 5. It needs the private saved model fits; the
+summary tables in results/ cannot replace them. Pass the folder that contains the mofa/ fit
+subfolder with --fits-dir. The patient-level CSV files are written under private_outputs/.
 """
 
 import argparse

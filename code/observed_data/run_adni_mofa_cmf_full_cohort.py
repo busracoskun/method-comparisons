@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Fit MOFA and CMF once on the full ADNI cohort for the NA, CC_SF, and MI_SF strategies.
+"""Fit MOFA and CMF once on the full ADNI cohort under the NA, CC_SF, and MI_SF strategies.
 
-Uses the mofa_cmf.py wrappers for data loading, SIS, missForest, model fitting, and scoring.
-Each fit is saved as RDS (Z, W, metadata; readable by evaluate_saved_adni_fits.R) and as PKL,
-and the MOFA/CMF rows of the full-run result tables are replaced.
+Launched by run_benchmark.py (adni-observed --mode full) after the R script has prepared the
+inputs. Data loading, SIS screening, missForest imputation, fitting, and scoring all use the
+wrappers in code/methods/mofa_cmf.py; every fit uses a fixed seed (SEEDS below).
+
+Outputs:
+    <output>/adni/fits_python/   each fit saved twice: as RDS (scores Z, loadings W, and metadata,
+                                 in the layout evaluate_saved_adni_fits.R reads) and as PKL
+    <output>/adni/full_python/   full-cohort result tables; only the MOFA and CMF rows are
+                                 replaced, and the previous tables are backed up first
 """
 
 from __future__ import annotations
@@ -21,7 +27,7 @@ from typing import Any, Dict, Optional, Sequence
 import numpy as np
 import pandas as pd
 
-# SETTINGS
+# Settings ----------------------------------------------------------------------------------------
 
 BENCH_DIR = Path(os.environ["BENCH_WORK_DIR"])
 DATA_DIR = Path(os.environ["ADNI_INPUT_DIR"])
@@ -35,7 +41,7 @@ M_IMPUTATIONS = int(os.environ.get("M_IMPUTATIONS", "5"))
 IMPUTATION_SEED = int(os.environ.get("IMPUTATION_SEED", "10"))
 SF_FREQ_THRESHOLD = int(os.environ.get("SF_FREQ_THRESHOLD", "4"))
 
-# Fixed model-fitting seeds for every (strategy, model, imputation)
+# Fixed model-fitting seed for every (strategy, model, imputation) combination
 SEEDS = {
     ("NA", "mofa", None): 50001, ("NA", "cmf", None): 50002, ("CC_SF", "mofa", None): 50011,
     ("CC_SF", "cmf", None): 50012
@@ -44,7 +50,8 @@ for imp in range(1, M_IMPUTATIONS + 1):
     SEEDS[("MI_SF", "mofa", imp)] = 50100 + imp
     SEEDS[("MI_SF", "cmf", imp)] = 50200 + imp
 
-# Load the shared MOFA/CMF module; @dataclass needs the module registered in sys.modules
+# Load the shared MOFA/CMF module (code/methods/mofa_cmf.py) from its file path. It must be
+# registered in sys.modules before it runs, because its @dataclass needs to find its own module.
 if not PYTHON_METHODS_FILE.exists():
     raise FileNotFoundError(f"Cannot find mofa_cmf.py at: {PYTHON_METHODS_FILE}")
 spec = importlib.util.spec_from_file_location("python_methods_existing", PYTHON_METHODS_FILE)
@@ -53,6 +60,7 @@ assert spec.loader is not None
 sys.modules[spec.name] = pm
 spec.loader.exec_module(pm)
 
+# Column order of the full-run result tables (RAW_ also keeps the imputation number)
 RESULT_COLS = [
     "model", "model_file", "rand_diag", "ari_diag", "chi_diag", "db_diag", "pve_diag", "R2",
     "rand_miss", "ari_miss", "chi_miss", "db_miss", "pve_miss", "style", "run",
@@ -60,7 +68,7 @@ RESULT_COLS = [
 RAW_RESULT_COLS = RESULT_COLS[:13] + ["imp"] + RESULT_COLS[13:]
 
 
-# RESULT-TABLE HELPERS
+# Result-table helpers ----------------------------------------------------------------------------
 
 
 def backup_existing_results() -> None:
@@ -125,7 +133,7 @@ def replace_models(
     return out[list(cols) + extra_cols]
 
 
-# SCORING AND SAVING FITS
+# Scoring and saving fits -------------------------------------------------------------------------
 
 
 def score_clusters_compatible(
@@ -269,7 +277,7 @@ def fit_one_model(
     }
 
 
-# MAIN
+# Main --------------------------------------------------------------------------------------------
 
 
 def main() -> None:

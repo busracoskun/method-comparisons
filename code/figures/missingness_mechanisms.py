@@ -1,6 +1,9 @@
-"""Exploratory recovery plot under MCAR, MAR, and MNAR for selected examples.
+"""Exploratory plot: recovery under MCAR, MAR, and MNAR for a few selected examples.
 
-Drawn from the run-level semi-synthetic results in results/semi_synthetic/.
+Not one of the manuscript figures, and not called by render_figures.py. Its examples are the
+mechanism comparisons described in the Results text (for example MOFA and iCluster after TCGA
+methylation loss). render_mechanisms(results, path) draws it from the run-level semi-synthetic
+results in results/semi_synthetic/. Requires PyMuPDF (imported as fitz).
 """
 
 from io import BytesIO
@@ -14,12 +17,12 @@ from figure_style import plt
 
 MECHANISMS = ["MCAR", "MAR", "MNAR"]
 EXAMPLES = [
-    ("tcga", "mofa", "methylation", 0.2, "rv", "MOFA · 20% methylation"),
-    ("tcga", "mofa", "methylation", 0.7, "rv", "MOFA · 70% methylation"),
-    ("tcga", "icluster", "methylation", 0.2, "rv", "iCluster · 20% methylation"),
-    ("tcga", "icluster", "methylation", 0.7, "rv", "iCluster · 70% methylation"),
-    ("tcga", "mofa", "methylation", 0.7, "recon_cor", "MOFA · 70% methylation"),
-    ("adni", "cia", "meta", 0.7, "recon_cor", "CIA · 70% metabolomics"),
+    ("tcga", "mofa", "methylation", 0.2, "rv", "MOFA, 20% methylation"),
+    ("tcga", "mofa", "methylation", 0.7, "rv", "MOFA, 70% methylation"),
+    ("tcga", "icluster", "methylation", 0.2, "rv", "iCluster, 20% methylation"),
+    ("tcga", "icluster", "methylation", 0.7, "rv", "iCluster, 70% methylation"),
+    ("tcga", "mofa", "methylation", 0.7, "recon_cor", "MOFA, 70% methylation"),
+    ("adni", "cia", "meta", 0.7, "recon_cor", "CIA, 70% metabolomics"),
 ]
 
 

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Annotate the full-cohort metric estimates for publication; the raw source CSV is unchanged.
+"""Build the publication table of full-cohort metrics from the saved results.
 
-Each metric is labelled as recorded, not available, or undefined (missingness clustering for
-CC_SF), together with the number of finite saved runs behind it.
+Runs on the saved results alone. Each metric of each method and strategy is labelled as
+recorded, not available, or undefined (clustering by modality availability is undefined under
+CC_SF, where every patient is a complete case), together with the number of saved runs with a
+finite value. The source CSV files are only read. Writes
+build/full_cohort_metrics_for_publication.csv by default.
 """
 
 from pathlib import Path
@@ -21,7 +24,7 @@ def main():
     )
     a = p.parse_args()
 
-    # Historical full-cohort metrics and their finite-run counts
+    # Full-cohort metrics as recorded in the original runs, and their finite-run counts
     d = read(ROOT / "results/observed_data/full_cohort_historical_metrics_wide.csv")
     den = pd.concat(
         [

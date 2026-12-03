@@ -1,4 +1,12 @@
-"""Render manuscript figures from saved results and optional authorized UMAP coordinates."""
+"""Draw the manuscript figures from the saved results in results/.
+
+Run from the repository root. Without arguments, every figure that the saved results support is
+drawn; --figure 6 or --figure s4 draws a single figure (repeat --figure for several).
+
+The UMAP figures (5, 8, S5, S8, S9) plot patient-level coordinates, which are not shared. They
+are drawn only when --coordinate-archive points to the authorized private archive. Figures are
+written as PNG and PDF to build/figures/ by default; the copies in figures/ are never overwritten.
+"""
 
 import argparse
 from functools import partial
@@ -8,13 +16,14 @@ import aggregate
 import embeddings
 from observed_figures import clinical_data, clinical_figure, clinical_limits
 
-# Input folders
+# Folders holding the saved results that the figures are drawn from
 ROOT = Path(__file__).resolve().parents[2]
 OBSERVED = ROOT / "results/observed_data"
 RECOVERY = ROOT / "results/semi_synthetic"
 DIAGNOSTICS = ROOT / "results/diagnostics"
 
-# Output file names of the main and supplementary figures
+# What each main and supplementary figure shows. Files are named by number only: fig2 to fig9
+# for the main figures and supp2 to supp10 for the supplementary figures (PNG and PDF).
 MAIN = {
     "2": "observed_modality_missingness",
     "3": "adni_clinical_alignment", "4": "tcga_clinical_alignment", "5": "observed_umap",
@@ -27,7 +36,7 @@ SUPPLEMENTARY = {
     "s8": "adni_recovery_umap", "s9": "tcga_recovery_umap", "s10": "intnmf_sensitivity",
 }
 
-# Figures that need the private coordinate archive
+# UMAP figures, which need the private patient-level coordinate archive
 PRIVATE = {
     "5": embeddings.observed, "8": embeddings.recovery,
     "s5": partial(embeddings.observed, supplemental=True),
@@ -47,12 +56,11 @@ AGGREGATE = {
 
 
 def render(number, output, archive):
+    """Draw one figure, given its number ("2" to "9" or "s2" to "s10"), into the output folder."""
     if number in MAIN:
-        target = output / "main" / f"figure_{int(number):02}_{MAIN[number]}"
+        target = output / "main" / f"fig{number}"
     else:
-        target = (
-            output / "supplementary" / f"supp_figure_{int(number[1:]):02}_{SUPPLEMENTARY[number]}"
-        )
+        target = output / "supplementary" / f"supp{number[1:]}"
 
     # Dispatch to the plotting function for this figure.
     if number in PRIVATE:

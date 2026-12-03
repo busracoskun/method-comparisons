@@ -1,6 +1,13 @@
-# Refit GPCCA on TCGA CC_SF variants to locate where it fails (usage: <prepared_root> <case>
-# [boot]). Cases drop SIS, add RPPA features, remove duplicated features, or apply the M-step
-# ridge at initialization in an isolated copy of the package function; the benchmark is untouched
+# Why did GPCCA fail on every TCGA CC_SF replicate? Refit it on modified inputs to find out.
+#
+# Each "case" changes one thing: skip SIS screening, add RPPA features, remove duplicated
+# features, or add a small ridge term at initialization (applied to an isolated copy of the
+# package function, so the benchmark code itself is untouched).
+#
+# Usage:  Rscript code/diagnostics/gpcca_initialization.R <prepared_root> <case> [replicate]
+# Needs:  prepared TCGA variables under <prepared_root>/tcga/variables/; for a replicate, the
+#         screening replay written by tcga_screening.R
+# Output: DIAGNOSTIC_OUTPUT_DIR/fits (default private_outputs/diagnostics/gpcca/fits)
 
 # Command-line arguments and output folder
 args <- commandArgs(trailingOnly = TRUE)

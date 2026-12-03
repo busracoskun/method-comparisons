@@ -1,7 +1,11 @@
-"""Feature counts per modality in the saved TCGA Python CC_SF and MI_SF fits.
+"""Count the features of each modality in the saved TCGA Python (MOFA and CMF) CC_SF and MI_SF fits.
 
-Appends them to the R saved-fit counts from tcga_cohort_and_features.R and reports whether the
-feature sets agree (by SHA-256 of the sorted feature names).
+Run after tcga_cohort_and_features.R, whose feature-to-modality map it reads. The counts are
+added to the R fits' counts, and the script reports whether the R and Python feature sets agree
+(compared through a SHA-256 hash of the sorted feature names).
+
+Needs the private saved Python fits (TCGA_PYTHON_FITS_DIR, default
+private_outputs/tcga/fits_python). Output: DIAGNOSTIC_OUTPUT_DIR/saved_full_fit_feature_counts.csv.
 """
 
 import os

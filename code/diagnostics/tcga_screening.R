@@ -1,7 +1,12 @@
-# Replay the TCGA CC_SF feature screening (SIS) for the 1000 bootstrap replicates and count the
-# features retained per modality (usage: <prepared_root> [cores]; run from the project root)
-# Each replicate uses the benchmark's sampling seed 100 + b; no integration model or imputation
-# is run, and replays are checkpointed under screening_replay/
+# Replay the TCGA CC_SF feature screening (SIS) for all 1,000 bootstrap replicates and count how
+# many features of each modality were kept. Each replicate b is redrawn with the benchmark's
+# sampling seed 100 + b; no integration model and no imputation is run. Each replicate's result
+# is saved under screening_replay/, so an interrupted run resumes where it stopped.
+#
+# Usage:  Rscript code/diagnostics/tcga_screening.R <prepared_root> [cores]
+#         run from the repository root
+# Needs:  prepared TCGA variables under <prepared_root>/tcga/variables/
+# Output: DIAGNOSTIC_OUTPUT_DIR (default private_outputs/diagnostics/gpcca/)
 
 # Arguments, paths, and the TCGA method code
 args <- commandArgs(trailingOnly = TRUE)

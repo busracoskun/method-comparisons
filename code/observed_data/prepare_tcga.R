@@ -1,7 +1,18 @@
-# Build the TCGA observed-data inputs for the NA, CC_SF, and MI_SF strategies
-# Sourced after load_prepared_tcga.R. Cached feature sets and imputations are reused only
-# when they match the current matrix; otherwise they are recomputed
+# Build the TCGA input matrices for the three observed-data strategies.
+#
+# Sourced by load_dataset(..., observed = TRUE) right after load_prepared_tcga.R; it is not run on
+# its own. The three strategies compared in the observed-data analysis are:
+#   NA     the incomplete matrix as it is, for methods that can fit missing blocks directly
+#   CC_SF  complete cases only, then supervised feature screening (SIS) against diagnosis
+#   MI_SF  five missForest imputations of the incomplete matrix (the screening happens later,
+#          inside each bootstrap replicate)
+#
+# The full-cohort SIS selection and the imputations are slow, so they are saved to VARIABLE_DIR and
+# reused on later runs. A cached copy is used only if it still matches the current input matrix.
+# Everything the methods need is finally saved together as
+# <output>/variables/tcga_bootstrap_analysis_variables.rds.
 
+# Drop features that have no observed value at all
 all_na_cols <- which(colSums(!is.na(X_stand)) == 0L)
 if (length(all_na_cols)) {
   X_stand <- X_stand[, -all_na_cols, drop = FALSE]
@@ -9,14 +20,17 @@ if (length(all_na_cols)) {
   layer_vec <- layer_vec[colnames(X_stand)]
 }
 
+# Folder for the cached and saved variables
 var_dir <- VARIABLE_DIR
 dir.create(var_dir, showWarnings = FALSE, recursive = TRUE)
 
-# NA: incomplete matrix passed directly to methods that support missing values
+# NA strategy: the incomplete matrix as it is -----------------------------------------------------
 X_na <- X_stand
 lv_na <- layer_vec[colnames(X_na)]
 
-# CC_SF: patients observed in every modality, followed by SIS feature screening
+# CC_SF strategy: complete cases, then feature screening ------------------------------------------
+
+# Keep patients observed in every modality, then drop any feature still missing among them
 ids_cc <- intersect(common_ids, rownames(X_na))
 X_cc <- X_na[ids_cc, , drop = FALSE]
 X_cc <- X_cc[, colSums(is.na(X_cc)) == 0L, drop = FALSE]
@@ -26,7 +40,8 @@ if (nrow(X_cc) < 2L || ncol(X_cc) < 2L) {
   stop("TCGA complete-case matrix is too small for the benchmark.")
 }
 
-# Reuse the cached SIS selection when it matches the data, otherwise recompute it
+# SIS feature screening on the full complete-case cohort. A cached selection is reused only if
+# all of its features still exist in the current matrix.
 feats_cc_file <- cache_file("tcga_feats_cc_full.rds")
 recompute_feats <- TRUE
 if (file.exists(feats_cc_file)) {
@@ -48,12 +63,15 @@ if (recompute_feats) {
 X_cc_sf <- X_cc[, feats_cc, drop = FALSE]
 lv_cc_sf <- lv_cc[feats_cc]
 
-# MI_SF: M missForest imputations, each seeded with imp_seed + m
+# MI_SF strategy: multiple imputation -------------------------------------------------------------
+
+# Five missForest imputations; imputation m uses the random seed imp_seed + m
 M <- 5L
 imp_seed <- 10L
 imp_list_file <- cache_file(paste0("tcga_imp_list_M", M, "_seed", imp_seed, ".rds"))
 
-# A cached imputation list must match X_na exactly and be complete
+# A cached imputation list is valid only if it has M complete matrices with exactly the same
+# patients and features as X_na
 valid_imp_list <- function(x) {
   is.list(x) && length(x) == M &&
     all(vapply(x, function(Xi) {
@@ -63,7 +81,7 @@ valid_imp_list <- function(x) {
     }, logical(1)))
 }
 
-# Reuse valid cached imputations or compute them
+# Reuse valid cached imputations, otherwise compute and save them
 if (file.exists(imp_list_file)) {
   cat("Loading saved TCGA imp_list from:", imp_list_file, "\n")
   imp_list <- readRDS(imp_list_file)
@@ -84,7 +102,7 @@ if (is.null(imp_list)) {
   saveRDS(imp_list, file.path(var_dir, basename(imp_list_file)))
 }
 
-# Save the analysis variables used by all methods
+# Save everything the methods need ----------------------------------------------------------------
 tcga_runtime_vars_file <- file.path(var_dir, "tcga_bootstrap_analysis_variables.rds")
 tcga_runtime_vars <- list(
   source_input_dir = TCGA_INPUT_DIR,

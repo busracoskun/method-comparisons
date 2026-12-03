@@ -1,5 +1,8 @@
-# Export the latent scores of saved full-cohort GPCCA/NA, MCIA/CC_SF, and GFA/MI_SF fits for
-# Figure S5 (usage: <archive_root> <cache_dir>). No model fitting or data preparation
+# Export the latent scores of three saved full-cohort fits (GPCCA under NA, MCIA under CC_SF,
+# and GFA under MI_SF) for Figure S5. No model is fitted and no data are prepared.
+#
+# Usage:  Rscript export_supplementary_observed_latents.R <original_analysis_folder> <cache_dir>
+# Needs:  the private original analysis folder (saved fits and variables/)
 
 args <- commandArgs(trailingOnly = TRUE)
 root <- normalizePath(args[1])
