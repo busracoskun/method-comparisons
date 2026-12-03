@@ -25,21 +25,21 @@ Original historical results include a few unavailable records and fitting failur
 
 ## Figures
 
-Run `python code/figures/render_figures.py` to regenerate all plots based only on aggregate numerical results. Pass `--figure 5` or `--figure s10` for an individual plot. The figure-generation scripts write to `build/figures/` by default.
+Run `python code/figures/render_figures.py` to regenerate figures based on the repository's saved results. Pass `--figure 6` or `--figure s4` for an individual plot. The figure-generation scripts write matching 400 dpi PNG and PDF files to `build/figures/` by default.
 
 ### UMAP inputs
 
-Figures 4, 7, S1, S2, and S3 use patient-level UMAP coordinates. These are not included. To regenerate them, use the original **authorized private** coordinate archive:
+Figures 5, 8, S5, S8, and S9 use patient-level UMAP coordinates. These are not included. To regenerate them, use the original **authorized private** coordinate archive:
 
 ```bash
-python code/figures/render_figures.py --figure 4 --coordinate-archive /path/to/authorized_archive
+python code/figures/render_figures.py --figure 5 --coordinate-archive /path/to/authorized_archive
 ```
 
 The script `code/figures/embeddings.py` documents the expected files, including:
 
 - `results/historical_manuscript_figures/tables/observed_UMAP_manifest.csv` and matching `UMAP_<DATASET>_<METHOD>_<STRATEGY>.csv` files;
 - `results/historical_manuscript_figures/cache/` for the selected tICA reference and refit UMAPs;
-- `supplementary/tables/S1_ADNI_semisynthetic_UMAP.csv`, `S2_TCGA_semisynthetic_UMAP.csv`, and `S3_observed_UMAP.csv`.
+- `supplementary/tables/S1_ADNI_semisynthetic_UMAP.csv` (Figure S8), `S2_TCGA_semisynthetic_UMAP.csv` (Figure S9), and `S3_observed_UMAP.csv` (Figure S5) use their original archive filenames.
 
 Keep this archive outside the public repository. The final figures are supplied in `figures/`, subject to redistribution clearance.
 

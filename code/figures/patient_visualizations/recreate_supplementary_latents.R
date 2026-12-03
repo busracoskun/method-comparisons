@@ -1,5 +1,5 @@
 # Optional: recreate the MCIA/GFA latent scores for the selected MCAR repetitions behind
-# Figures S1 and S2 (usage: <selection.csv> <cache_dir> <results_dir>; launched by
+# Figures S8 and S9 (usage: <selection.csv> <cache_dir> <results_dir>; launched by
 # recreate_supplementary_latents.py). Saved reference fits and scenarios are reused when
 # available; the full benchmark is never run
 

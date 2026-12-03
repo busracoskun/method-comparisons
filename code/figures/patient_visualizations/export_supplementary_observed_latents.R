@@ -1,5 +1,5 @@
 # Export the latent scores of saved full-cohort GPCCA/NA, MCIA/CC_SF, and GFA/MI_SF fits for
-# Figure S3 (usage: <archive_root> <cache_dir>). No model fitting or data preparation
+# Figure S5 (usage: <archive_root> <cache_dir>). No model fitting or data preparation
 
 args <- commandArgs(trailingOnly = TRUE)
 root <- normalizePath(args[1])

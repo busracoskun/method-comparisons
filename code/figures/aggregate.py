@@ -19,6 +19,7 @@ from figure_style import (
     METRICS,
     availability_label,
     marker_handles,
+    methods_for_dataset,
     panel,
     save,
 )
@@ -51,7 +52,7 @@ def fitted(ax, x, y, lo, hi, style):
 
 
 def missingness(d, path, *, hatch=True):
-    """Figure 1: modality availability by diagnosis group."""
+    """Figure 2: modality availability by diagnosis group."""
 
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.75), sharey=True)
     for ax, ds, groups, letter in zip(axes, DATASETS, [["CN", "MCI", "AD"], ["GBM", "LGG"]], "AB"):
@@ -94,9 +95,9 @@ def missingness(d, path, *, hatch=True):
 
 
 def clinical(d, reference, path, by_strategy=False, reliability=None):
-    """Clinical-alignment panels (Figure S5 when reliability is given: adjusted Rand index)."""
+    """Clinical-alignment panels (Figure S2 when reliability is given: adjusted Rand index)."""
 
-    # Panel order and metrics: Rand indices and R2, or adjusted Rand indices for Figure S5
+    # Panel order and metrics: Rand indices and R2, or adjusted Rand indices for Figure S2
     ari = reliability is not None
     first, last = ("ari_diag", "ari_miss") if ari else ("rand_diag", "rand_miss")
     order = (
@@ -135,6 +136,7 @@ def clinical(d, reference, path, by_strategy=False, reliability=None):
     plotted = 0
     for idx, (ax, (ds, metric)) in enumerate(zip(axes.flat, order)):
         # Panel title and axes
+        panel_methods = methods_for_dataset(ds) if ari else methods
         q = d[(d.dataset == ds) & (d.metric == metric)]
         text = (
             ("MMSE R²" if ds == "ADNI" else "Karnofsky R²")
@@ -152,14 +154,14 @@ def clinical(d, reference, path, by_strategy=False, reliability=None):
         ax.set_xlim(bounds[metric])
         ax.xaxis.set_major_locator(MaxNLocator(4))
         ax.set_xlabel("Adjusted Rand index" if ari else "R²" if metric == "R2" else "Rand index")
-        method_axis(ax, methods, idx % cols == 0)
+        method_axis(ax, panel_methods, ari or idx % cols == 0)
         if metric == last and not ari:
             ax.axvline(reference.loc[ds], color=".35", lw=0.75, ls="--", zorder=0)
         if ari:
             ax.axvline(0, color=".8", lw=0.65, zorder=0)
 
         # One row per method, one marker per strategy; missing fits get a status symbol
-        for i, model in enumerate(methods):
+        for i, model in enumerate(panel_methods):
             if i % 2 == 0:
                 ax.axhspan(i - 0.5, i + 0.5, color="#f3f5f6", lw=0, zorder=-1)
             for j, strategy in enumerate(strategies):
@@ -201,15 +203,20 @@ def clinical(d, reference, path, by_strategy=False, reliability=None):
 
     # Shared legend and layout
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.995), ncol=len(handles))
+    if ari:
+        fig.text(
+            0.5, 0.018, "U = unsupported strategy    F = no successful fits",
+            ha="center", va="bottom", fontsize=7,
+        )
     fig.subplots_adjust(
-        left=0.105, right=0.85 if ari else 0.98, bottom=0.054, top=0.924,
+        left=0.105, right=0.85 if ari else 0.98, bottom=0.078 if ari else 0.054, top=0.924,
         wspace=0.47 if ari else 0.24, hspace=0.28
     )
     save(fig, path)
 
 
 def clinical_facets(d, reference, path, order, methods, bounds):
-    """Alternate Figure 2 with one column per strategy and one row per outcome."""
+    """Alternate Figure 3 with one column per strategy and one row per outcome."""
 
     fig, axes = plt.subplots(6, 3, figsize=(WIDTH, 15.1))
     plotted = 0
@@ -258,11 +265,12 @@ def clinical_facets(d, reference, path, order, methods, bounds):
     save(fig, path)
 
 
-# Diverging scale for rank correlations, sequential [0, 1] otherwise
+# Diverging scale for rank correlations, sequential [0, 1] otherwise.  Reversing
+# viridis keeps the high end dark (rather than yellow) and perceptually distinct.
 def metric_scale(metric):
     if metric == "wgene_rankcor":
         return plt.get_cmap("RdBu"), TwoSlopeNorm(vmin=-1, vcenter=0, vmax=1)
-    return plt.get_cmap("cividis"), Normalize(0, 1)
+    return plt.get_cmap("viridis_r"), Normalize(0, 1)
 
 
 def heat(ax, matrix, metric, digits=2, colorbar=None):
@@ -301,7 +309,7 @@ def heat(ax, matrix, metric, digits=2, colorbar=None):
 
 
 def recovery(d, dataset, path, alternative=False):
-    """Figures 5 and 6: semi-synthetic recovery heatmaps for one dataset."""
+    """Figures 6 and 7: semi-synthetic recovery heatmaps for one dataset."""
 
     # Recovery summaries for this dataset
     d = d[d.dataset.eq(dataset) & d.metric.isin(["rv", "recon_cor"]) & d.n.gt(0)]
@@ -397,7 +405,7 @@ def recovery(d, dataset, path, alternative=False):
 
 
 def feature(d, path):
-    """Figure S4: feature recovery."""
+    """Figure S6: feature recovery."""
 
     fig, axes = plt.subplots(4, 2, figsize=(WIDTH, 9.0))
     for row, (ds, metric) in enumerate(
@@ -426,14 +434,15 @@ def feature(d, path):
 
 
 def reliability(d, path):
-    """Figure S6: fitting reliability."""
+    """Figure S3: fitting reliability."""
 
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 6.0))
     for ax, ds, letter in zip(axes, DATASETS, "AB"):
         q = d[d.dataset.eq(ds.lower())].set_index(["model", "style"])
+        methods = methods_for_dataset(ds)
 
         # One cell per method and strategy with its success count
-        for i, model in enumerate(METHODS):
+        for i, model in enumerate(methods):
             for j, strategy in enumerate(STRATEGY):
                 r = q.loc[(model, strategy)]
 
@@ -464,7 +473,7 @@ def reliability(d, path):
                 ax.text(j, i - 0.03, text, va="center", ha="center", fontsize=6.8)
 
         # Strategy labels on top
-        method_axis(ax, list(METHODS), ds == "ADNI")
+        method_axis(ax, methods)
         ax.set(xlim=(-0.5, 2.5), title=ds)
         ax.set_xticks(range(3), list(STRATEGY))
         ax.xaxis.tick_top()
@@ -477,12 +486,12 @@ def reliability(d, path):
             plt.Rectangle((0, 0), 1, 1, color=c, label=l)
             for c, l in [
                 ("#f7e5ae", "Partial success"), ("#eab2a2", "All failed"),
-                ("#eceff0", "U Unsupported · – No record"),
+                ("#eceff0", "U = unsupported strategy, – = no recorded attempt"),
             ]
         ],
         loc="lower center", ncol=3,
     )
-    fig.subplots_adjust(left=0.106, right=0.98, top=0.89, bottom=0.07, wspace=0.10)
+    fig.subplots_adjust(left=0.106, right=0.98, top=0.89, bottom=0.07, wspace=0.25)
     save(fig, path)
 
 
@@ -521,7 +530,7 @@ def patient_feature(d, path):
 
 
 def sensitivity(d, path):
-    """Figure S8: intNMF sensitivity analysis."""
+    """Figure S10: intNMF sensitivity analysis."""
 
     fig, axes = plt.subplots(4, 2, figsize=(WIDTH, 8.65))
     for i, m in enumerate(METRICS):
@@ -557,7 +566,7 @@ def sensitivity(d, path):
 
 
 def runtime(d, path, observed=False):
-    """Figure S9 (semi-synthetic) or Figure 8 (observed=True): fitting times."""
+    """Figure S4 (semi-synthetic) or Figure 9 (observed=True): fitting times."""
 
     keys = list(STRATEGY) if observed else RATES
     fig, axes = plt.subplots(
@@ -575,7 +584,7 @@ def runtime(d, path, observed=False):
     count = 0
     for i, ds in enumerate(DATASETS):
         group = d[d.dataset.eq(ds.lower())]
-        methods = [m for m in METHODS if m in set(group.model)]
+        methods = [m for m in methods_for_dataset(ds) if m in set(group.model)]
         for j, ax in enumerate(axes[i]):
             # Median and interquartile range per method and series; missing timings get a symbol
             q = group if observed else group[np.isclose(group.target_rate, keys[j])]
@@ -594,10 +603,19 @@ def runtime(d, path, observed=False):
                         count += 1
                     elif observed:
                         r = g.iloc[0]
-                        symbol = {
-                            "not represented in saved workflow": "U", "no successful fits": "F",
-                            "timing missing": "M", "available": "M"
-                        }[r.coverage]
+                        # Empty direct-NA cells are unsupported strategies. Other empty cells
+                        # have no saved attempt; successful records without timings are not
+                        # failed fits and therefore receive a separate M annotation.
+                        symbol = (
+                            "U"
+                            if r.coverage == "not represented in saved workflow" and item == "NA"
+                            else {
+                                "not represented in saved workflow": "–",
+                                "no successful fits": "F",
+                                "timing missing": "M",
+                                "available": "M",
+                            }[r.coverage]
+                        )
                         ax.text(
                             1.025 + k * 0.045, idx, symbol, transform=ax.get_yaxis_transform(),
                             ha="center", va="center", color=mapping[item][0], fontsize=6
@@ -626,11 +644,18 @@ def runtime(d, path, observed=False):
 
     assert count == d.median_seconds.notna().sum()
     xlabel = "Elapsed seconds per successful " + ("fit" if observed else "refit")
-    fig.supxlabel(xlabel, fontsize=8)
+    fig.supxlabel(xlabel, fontsize=8, y=0.047 if observed else 0.01)
     if observed:
         fig.legend(handles=marker_handles(STRATEGY, STRATEGY), loc="upper center", ncol=3)
+        fig.text(
+            0.5, 0.018,
+            "U = unsupported strategy    – = no recorded attempt    "
+            "F = no successful fits    M = runtime unavailable",
+            ha="center", va="bottom", fontsize=7
+        )
     fig.subplots_adjust(
-        left=0.11, right=0.865 if observed else 0.955, top=0.92 if observed else 0.945, bottom=0.07,
+        left=0.11, right=0.865 if observed else 0.955, top=0.92 if observed else 0.945,
+        bottom=0.115 if observed else 0.07,
         wspace=0.16, hspace=0.25
     )
     save(fig, path)

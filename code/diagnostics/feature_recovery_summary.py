@@ -1,4 +1,4 @@
-"""Recalculate feature-recovery summaries, pooled text results, and S4/S7 checks."""
+"""Recalculate feature-recovery summaries, pooled text results, and S6/S7 checks."""
 
 from pathlib import Path
 import argparse
@@ -29,7 +29,7 @@ d["target_rate"] = d.target_rate.round(1)
 assert not d.duplicated(
     ["dataset", "model", "dropped_modality", "mechanism", "target_rate", "repetition"]
 ).any()
-# The manuscript narrative averages finite repetition values. Figure S4
+# The manuscript narrative averages finite repetition values. Figure S6
 # instead gives each mechanism equal weight inside a plotted cell
 text_metrics = ["rv", "recon_cor", "wgene_rankcor", "wgene_jaccard"]
 successful = d.loc[d.status.eq("success")].copy()
@@ -98,9 +98,9 @@ for m in metrics:
 wide.reset_index().to_csv(OUT / "feature_recovery_20_vs_70.csv", index=False)
 
 # Independent reconstruction of every figure table value and its denominators
-s4 = read(PUB / "results/semi_synthetic/feature_recovery_plotted_values.csv")
+feature_recovery = read(PUB / "results/semi_synthetic/feature_recovery_plotted_values.csv")
 checks = []
-for r in s4.itertuples():
+for r in feature_recovery.itertuples():
     g = by[
         (by.dataset == r.dataset)
         & (by.model == r.model)
@@ -124,7 +124,7 @@ for r in s4.itertuples():
     for field, expected, actual in values:
         checks.append(
             dict(
-                figure="S4", dataset=r.dataset, model=r.model, modality=r.modality, rate=r.rate,
+                figure="S6", dataset=r.dataset, model=r.model, modality=r.modality, rate=r.rate,
                 metric=r.metric, field=field, expected=expected, recalculated=actual,
                 difference=actual - expected,
                 passed=bool(np.isclose(expected, actual, atol=1e-12, rtol=0, equal_nan=True))
@@ -132,8 +132,8 @@ for r in s4.itertuples():
         )
 
 # Figure S7 values from the run-level records
-s7 = read(PUB / "results/semi_synthetic/patient_feature_recovery_plotted_values.csv")
-for r in s7.itertuples():
+patient_feature = read(PUB / "results/semi_synthetic/patient_feature_recovery_plotted_values.csv")
+for r in patient_feature.itertuples():
     selected = (
         (d.dataset == r.dataset)
         & (d.model == r.model)

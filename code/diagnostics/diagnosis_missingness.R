@@ -1,6 +1,6 @@
 # Cross-tabulate diagnosis and modality-availability categories in the prepared cohorts, and
 # compute the Rand and adjusted Rand indices between the two partitions (the reference lines
-# in Figures 2 and 3). Also verifies that the saved labels match the raw input files
+# in Figures 3 and 4). Also verifies that the saved labels match the raw input files
 
 # Paths
 out <- Sys.getenv("DIAGNOSTIC_OUTPUT_DIR", "private_outputs/diagnostics/diagnosis_missingness")

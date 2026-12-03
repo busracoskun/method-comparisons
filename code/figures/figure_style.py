@@ -64,6 +64,12 @@ METRICS = {
 }
 
 
+def methods_for_dataset(dataset):
+    """Return the display order for methods used in this cohort."""
+    excluded = {"o2pls", "cia"} if dataset == "TCGA" else set()
+    return [method for method in METHODS if method not in excluded]
+
+
 def availability_label(key):
     if key == "CC":
         return "Complete"
@@ -90,4 +96,5 @@ def panel(ax, letter):
 def save(fig, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path.with_suffix(".png"), dpi=DPI)
+    fig.savefig(path.with_suffix(".pdf"))
     plt.close(fig)

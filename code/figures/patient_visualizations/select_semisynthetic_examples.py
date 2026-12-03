@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select the tICA MCAR repetition shown in Figure 7 for each dataset and dropped modality.
+"""Select the tICA MCAR repetition shown in Figure 8 for each dataset and dropped modality.
 
 The same repetition is used at both rates: the one whose RV ranks are closest to the median
 (sum of absolute percentile-rank distances). Selection uses only the numerical results, before

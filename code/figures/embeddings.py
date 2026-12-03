@@ -1,4 +1,4 @@
-"""Figures 4, 7, S1, S2, and S3: patient-level UMAP embeddings.
+"""Figures 5, 8, S5, S8, and S9: patient-level UMAP embeddings.
 
 These need the authorized private coordinate archive (see docs/reproducibility.md); the
 coordinates are only read and plotted, never exported.
@@ -68,7 +68,7 @@ def mark_panels(fig, axes):
 
 
 def observed(path, project, supplemental=False):
-    """Figure 4 (or S3 with supplemental=True): observed-data UMAPs."""
+    """Figure 5 (or S5 with supplemental=True): observed-data UMAPs."""
 
     # Method/strategy combinations and their coordinate source
     archive = project / "results/historical_manuscript_figures/tables"
@@ -80,6 +80,7 @@ def observed(path, project, supplemental=False):
     )
     height = len(combos)
     if supplemental:
+        # The input archive uses its original table filenames.
         coordinates = read(project / "supplementary/tables/S3_observed_UMAP.csv")
     else:
         manifest = read(archive / "observed_UMAP_manifest.csv")
@@ -145,10 +146,11 @@ def observed(path, project, supplemental=False):
 
 
 def recovery(path, project, dataset=None):
-    """Figure 7 (or S1/S2 for one dataset): tICA, MCIA, and GFA recovery UMAPs."""
+    """Figure 8 (or S8/S9 for one dataset): tICA, MCIA, and GFA recovery UMAPs."""
 
     # Panels to draw: MCIA/GFA for one dataset, or tICA for both
     if dataset:
+        # The input archive uses its original table filenames.
         filename = f"S{1 if dataset == 'ADNI' else 2}_{dataset}_semisynthetic_UMAP.csv"
         data = read(project / "supplementary/tables" / filename)
         mods = ["gene", "meta"] if dataset == "ADNI" else ["methylation", "rppa"]

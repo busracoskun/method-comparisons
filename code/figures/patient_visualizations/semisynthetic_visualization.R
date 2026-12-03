@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Reproduce one selected tICA scenario for Figure 7 (usage: <dataset> <modality>; run from the
+# Reproduce one selected tICA scenario for Figure 8 (usage: <dataset> <modality>; run from the
 # archive root). Function definitions are parsed from the historical analysis scripts, which
 # are never sourced or executed. The refit is Procrustes-aligned to the reference scores and
 # projected onto a seeded reference UMAP

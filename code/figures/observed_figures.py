@@ -1,4 +1,4 @@
-"""Figures 2 and 3: clinical alignment of the observed-data latent spaces (ADNI and TCGA)."""
+"""Figures 3 and 4: clinical alignment of the observed-data latent spaces (ADNI and TCGA)."""
 
 from pathlib import Path
 import numpy as np
@@ -8,7 +8,7 @@ from matplotlib.ticker import MaxNLocator
 
 ROOT = Path(__file__).resolve().parents[2]
 from aggregate import fitted, method_axis, read
-from figure_style import plt, METHODS, STRATEGY, WIDTH, marker_handles, panel, save
+from figure_style import plt, STRATEGY, WIDTH, marker_handles, methods_for_dataset, panel, save
 
 DATA = ROOT / "results/observed_data"
 COHORT = {"ADNI": ("#0072B2", "o"), "TCGA": ("#B64A00", "s")}
@@ -51,10 +51,12 @@ def clinical_limits(data, references):
 
 
 def clinical_figure(data, references, limits, dataset, path):
-    """Figures 2 and 3: clinical alignment for one cohort."""
+    """Figures 3 and 4: clinical alignment for one cohort."""
 
     fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 4.95))
     clinical = ["Diagnosis", "MMSE"] if dataset == "ADNI" else ["Disease group", "Karnofsky score"]
+    methods = methods_for_dataset(dataset)
+    data = data[data.model.isin(methods)]
 
     plotted = 0
     for idx, (ax, metric, title) in enumerate(
@@ -62,7 +64,7 @@ def clinical_figure(data, references, limits, dataset, path):
     ):
         # One row per method, one marker per strategy
         q = data[data.metric.eq(metric)].set_index(["model", "style"])
-        for y, model in enumerate(METHODS):
+        for y, model in enumerate(methods):
             if y % 2 == 0:
                 ax.axhspan(y - 0.5, y + 0.5, color="#f1f3f4", lw=0, zorder=-1)
             for j, (strategy, style) in enumerate(STRATEGY.items()):
@@ -75,7 +77,7 @@ def clinical_figure(data, references, limits, dataset, path):
 
         if metric == "rand_miss":
             ax.axvline(references.loc[dataset.lower()], color=".3", lw=0.8, ls="--", zorder=0)
-        method_axis(ax, list(METHODS), idx == 0)
+        method_axis(ax, methods, idx == 0)
         ax.set(xlim=limits[metric], xlabel="R²" if metric == "R2" else "Rand index")
         ax.xaxis.set_major_locator(MaxNLocator(4))
         ax.set_title(title, pad=10)

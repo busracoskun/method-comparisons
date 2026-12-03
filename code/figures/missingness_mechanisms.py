@@ -1,4 +1,4 @@
-"""Figure S10: recovery under MCAR, MAR, and MNAR for selected method/modality examples.
+"""Exploratory recovery plot under MCAR, MAR, and MNAR for selected examples.
 
 Drawn from the run-level semi-synthetic results in results/semi_synthetic/.
 """
@@ -24,7 +24,7 @@ EXAMPLES = [
 
 
 def render_mechanisms(results, path):
-    """Figure S10: selected missingness-mechanism effects."""
+    """Render recovery distributions for selected missingness-mechanism examples."""
 
     # Run-level results for both datasets with non-finite values removed
     records = pd.concat(

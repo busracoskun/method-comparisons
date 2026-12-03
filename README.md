@@ -10,7 +10,7 @@ The study compares 20 methods using ADNI and TCGA. Observed-data analyses compar
 |---|---|
 | [`code/`](code/) | Data preparation, model fitting, metrics, and plotting scripts |
 | [`results/`](results/) | Saved bootstrap records, recovery metrics, and summary tables |
-| [`figures/`](figures/) | Main Figures 1–8 and Supplementary Figures S1–S10 |
+| [`figures/`](figures/) | Main Figures 2–9 and Supplementary Figures S2–S10 (PNG and PDF) |
 | [`docs/results_guide.md`](docs/results_guide.md) | Figure-to-script and result-to-source index |
 | [`docs/code_guide.md`](docs/code_guide.md) | Short guide to the analysis code |
 | [`docs/settings.md`](docs/settings.md) | Current defaults and settings that can be changed |
@@ -25,9 +25,9 @@ python code/figures/render_figures.py
 python code/summaries/summarize_results.py --verify
 ```
 
-New results are written to a new folder called `build/`. To regenerate one figure, use `--figure 2` or `--figure s10`.
+Figure exports are written as 400 dpi PNG and PDF files in `build/figures/`. Use `--figure 2` to generate the observed modality-missingness figure, or `--figure s4` to generate the supplementary semi-synthetic runtime figure.
 
-Figures 4, 7, S1, S2, and S3 need a **private, authorized coordinate archive**. Their published images are included, but patient-level coordinates are not. See [UMAP inputs](docs/reproducibility.md#umap-inputs).
+Figures 5, 8, S5, S8, and S9 need a **private, authorized coordinate archive**. Their published images are included, but patient-level coordinates are not. See [UMAP inputs](docs/reproducibility.md#umap-inputs).
 
 ## Rerun the experiments
 
